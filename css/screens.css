@@ -261,24 +261,29 @@
   font-size: 2.2rem;
 }
 
-.tv .advent-grid {
-  grid-template-columns: repeat(8, 1fr);
+.tv .wheel {
+  --wheel-size: 20rem;
 }
 
-.tv .advent-reveal__emoji {
-  font-size: 6rem;
+.tv .reel__avatar {
+  font-size: 8rem;
 }
 
-.tv .advent-reveal__title {
+.tv .reel__name {
   font-size: 3rem;
 }
 
-.tv .advent-reveal__text {
-  font-size: 2rem;
+.tv .twist-card__emoji {
+  font-size: 5rem;
 }
 
-.tv .wheel {
-  --wheel-size: 20rem;
+.tv .twist-card__title {
+  font-size: 3rem;
+}
+
+.tv .twist-card__text,
+.tv .twist-card__coin {
+  font-size: 2rem;
 }
 
 .tv-drawing {

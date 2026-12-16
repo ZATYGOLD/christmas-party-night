@@ -53,7 +53,7 @@ export class LobbyScreen extends Screen {
     const { view } = this;
     return [
       view.slot(() => this.renderHeader()),
-      view.slot(() => ActiveRules({ rules: this.app.ctx.adventRules })),
+      view.slot(() => ActiveRules({ rules: this.app.ctx.houseRules })),
       view.slot(() => this.renderInvite()),
       Card({ title: 'Players' },
         view.slot(() => this.renderPlayers(isHost)),

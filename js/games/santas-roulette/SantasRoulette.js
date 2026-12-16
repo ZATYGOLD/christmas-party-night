@@ -1,0 +1,361 @@
+import { Game } from '../Game.js';
+import { h, cx } from '../../core/dom.js';
+import { serverNow } from '../../core/clock.js';
+import { loadData } from '../../core/data.js';
+import { pick, shuffle } from '../../core/random.js';
+import { award, formatPoints, penalize } from '../../core/scoring.js';
+import { AnswerInput } from '../../components/AnswerInput.js';
+import { Button } from '../../components/Button.js';
+import { HostControls } from '../../components/HostControls.js';
+import { OutcomeList } from '../../components/OutcomeList.js';
+import { PlayerStatus } from '../../components/PlayerStatus.js';
+import { PromptCard } from '../../components/PromptCard.js';
+import { Reel } from '../../components/Reel.js';
+import { VotePanel, playerOptions } from '../../components/VotePanel.js';
+import { WaitingStatus } from '../../components/WaitingStatus.js';
+
+const DATA = 'santas-roulette';
+const REEL_MS = 2600;
+const INTERACTIVE = ['buddy', 'give', 'challenge', 'truth', 'rule'];
+const JUDGE_OPTIONS = [
+  { id: 'pass', avatar: '✅', name: 'Pass' },
+  { id: 'fail', avatar: '❌', name: 'Fail' },
+];
+
+function weightedPick(items) {
+  const total = items.reduce((sum, item) => sum + (item.weight ?? 1), 0);
+  let roll = Math.random() * total;
+  return items.find((item) => (roll -= item.weight ?? 1) < 0) ?? items.at(-1);
+}
+
+export class SantasRoulette extends Game {
+  static async setup(ctx) {
+    return { game: { phase: 'ready', deck: shuffle(ctx.onlinePlayers.map((player) => player.id)) } };
+  }
+
+  get spin() {
+    return this.state.spin ?? {};
+  }
+
+  get twist() {
+    return this.spin.twist ?? {};
+  }
+
+  get victimId() {
+    return this.spin.victimId;
+  }
+
+  get victim() {
+    return this.ctx.player(this.victimId);
+  }
+
+  key(name) {
+    return `${name}-${this.round}`;
+  }
+
+  label(id) {
+    const player = this.ctx.player(id);
+    return player ? `${player.avatar} ${player.name}` : 'someone';
+  }
+
+  fillText(text = '') {
+    const { drinkingMode } = this.ctx;
+    const points = (n) => formatPoints(Number(n));
+    return text
+      .replaceAll('{victim}', this.label(this.victimId))
+      .replaceAll('{second}', this.label(this.spin.secondId))
+      .replaceAll('{challenge}', this.spin.challenge ?? '')
+      .replaceAll('{truth}', this.spin.truth ?? '')
+      .replaceAll('{rule}', this.spin.rule ? `${this.spin.rule.title}: ${this.spin.rule.text}` : '')
+      .replace(/\{drinks:(\d+)\}/g, (_, n) => (drinkingMode ? `drinks ${n}` : `loses ${points(n)}`))
+      .replace(/\{drink:(\d+)\}/g, (_, n) => (drinkingMode ? `drink ${n}` : `lose ${points(n)}`))
+      .replace(/\{sips:(\d+)\}/g, (_, n) => (drinkingMode ? `${n} sips` : `a ${n}-point penalty`));
+  }
+
+  render(view) {
+    return this.phase === 'ready' ? this.renderReady(view) : this.renderReveal(view);
+  }
+
+  renderReady(view) {
+    return [
+      PromptCard({
+        eyebrow: "Santa's Roulette",
+        text: 'Who will Santa pick?',
+        detail: 'Anyone can spin. Everyone gets picked before anyone gets picked twice.',
+        size: 'large',
+      }),
+      view.slot(() => this.spinButton('🎰 Spin!')),
+    ];
+  }
+
+  renderReveal(view) {
+    const { ctx } = this;
+    const animate = serverNow() - (this.spin.spunAt ?? 0) < REEL_MS;
+    const ruleInput = this.renderRuleInput(view);
+
+    return [
+      Reel({ players: ctx.onlinePlayers, resultId: this.victimId, duration: REEL_MS, animate }),
+      h('div', { class: cx('stack', animate && 'reveal-later') },
+        h('section', { class: 'card stack twist-card' },
+          h('p', { class: 'twist-card__emoji' }, this.twist.emoji),
+          h('h2', { class: 'twist-card__title' }, this.twist.title),
+          h('p', { class: 'twist-card__text' }, this.fillText(this.twist.text)),
+          this.twist.kind === 'coin' && h('p', { class: 'twist-card__coin' },
+            this.spin.coin === 'nice' ? '😇 NICE! Safe this time.' : '😈 NAUGHTY!'),
+        ),
+        ruleInput,
+        view.slot(() => (this.state.resolved ? this.renderResolved() : this.renderAction())),
+        view.slot(() => this.state.resolved && this.spinButton('🎰 Spin again!')),
+      ),
+    ];
+  }
+
+  spinButton(label) {
+    const { ctx } = this;
+    if (!ctx.me) return PromptCard({ text: '🎰 Spin on any phone!' });
+    if (ctx.myInput(this.key('spin'))) return h('p', { class: 'muted center' }, 'Spinning…');
+    return Button({ label, onClick: () => ctx.submit(this.key('spin'), true) });
+  }
+
+  renderResolved() {
+    const { outcome } = this.state;
+    const kind = this.twist.kind;
+    const parts = [];
+    if (kind === 'rule' || kind === 'preset-rule') parts.push(PromptCard({ eyebrow: '📜 New house rule', text: this.state.newRule ?? '' }));
+    if (outcome?.entries?.length) parts.push(OutcomeList({ outcome, ctx: this.ctx }));
+    else if (kind !== 'rule' && kind !== 'preset-rule') parts.push(PromptCard({ text: 'Nobody pays this time! 😇' }));
+    return parts;
+  }
+
+  renderAction() {
+    const { ctx } = this;
+    const victimName = this.victim?.name ?? 'Someone';
+    const canChoose = ctx.canActFor(this.victimId);
+    const asVictim = this.victimId === ctx.meId ? '' : ` (for ${victimName})`;
+
+    switch (this.twist.kind) {
+      case 'buddy':
+      case 'give':
+        if (!canChoose) return h('p', { class: 'muted center' }, `Waiting for ${victimName} to choose…`);
+        return h('section', { class: 'card stack' },
+          h('h2', { class: 'card__title' }, (this.twist.kind === 'buddy' ? 'Pick a buddy' : 'Who gets them?') + asVictim),
+          VotePanel({
+            options: playerOptions(ctx.onlinePlayers.filter((player) => player.id !== this.victimId)),
+            selectedId: ctx.inputs(this.key('choice'))[this.victimId],
+            onVote: (id) => ctx.submitFor(this.victimId, this.key('choice'), id),
+          }),
+        );
+      case 'truth':
+        if (!canChoose) return h('p', { class: 'muted center' }, `${victimName} is deciding… truth or drink?`);
+        return h('section', { class: 'card stack' },
+          h('h2', { class: 'card__title' }, `Answer out loud or refuse${asVictim}`),
+          VotePanel({
+            options: [
+              { id: 'answered', avatar: '🗣️', name: 'Answered' },
+              { id: 'refused', avatar: ctx.drinkingMode ? '🍺' : '🙈', name: 'Refuse' },
+            ],
+            selectedId: ctx.inputs(this.key('truth'))[this.victimId],
+            onVote: (id) => ctx.submitFor(this.victimId, this.key('truth'), id),
+          }),
+        );
+      case 'challenge':
+        return this.renderJudging();
+      case 'rule':
+        return canChoose ? null : h('p', { class: 'muted center' }, `${victimName} is writing a new rule…`);
+      default:
+        return null;
+    }
+  }
+
+  renderJudging() {
+    const { ctx } = this;
+    const judges = this.judges();
+    const votes = ctx.inputs(this.key('judge'));
+    const parts = [];
+    if (!ctx.me) {
+      parts.push(PlayerStatus({ players: judges, doneIds: Object.keys(votes), label: 'Judge on your phones: pass or fail?' }));
+      return parts;
+    }
+    if (ctx.meId === this.victimId) parts.push(PromptCard({ text: 'Do it now! Everyone is judging you 😬' }));
+    else {
+      parts.push(VotePanel({
+        options: JUDGE_OPTIONS,
+        selectedId: votes[ctx.meId],
+        onVote: (id) => ctx.submit(this.key('judge'), id),
+      }));
+    }
+    parts.push(this.proxyPanel((player) => ({
+      control: VotePanel({
+        compact: true,
+        options: JUDGE_OPTIONS,
+        selectedId: votes[player.id],
+        onVote: (id) => ctx.submitFor(player.id, this.key('judge'), id),
+      }),
+    }), judges.filter((player) => player.phoneFree)));
+    parts.push(WaitingStatus({ done: Object.keys(votes).length, total: judges.length, verb: 'judged' }));
+    if (ctx.isHost) parts.push(HostControls({ actions: [{ label: 'Decide now', variant: 'secondary', onClick: () => this.finalize() }] }));
+    return parts;
+  }
+
+  // Static so the text box keeps focus while the room updates.
+  renderRuleInput(view) {
+    if (this.twist.kind !== 'rule') return null;
+    const { ctx } = this;
+    const input = AnswerInput({
+      placeholder: ctx.meId === this.victimId ? 'Type your new rule' : `Type ${this.victim?.name}'s new rule`,
+      buttonLabel: 'Add',
+      onSubmit: async (text) => {
+        await ctx.submitFor(this.victimId, this.key('rule'), text);
+        return null;
+      },
+    });
+    view.effect(() => {
+      input.hidden = Boolean(this.state.resolved) || !ctx.canActFor(this.victimId);
+    });
+    return input;
+  }
+
+  judges() {
+    return this.ctx.onlinePlayers.filter((player) => player.id !== this.victimId);
+  }
+
+  hostUpdate() {
+    const { ctx } = this;
+    const canSpin = this.phase === 'ready' || this.state.resolved;
+    if (canSpin && Object.keys(ctx.inputs(this.key('spin'))).length) {
+      this.spinWheel();
+      return;
+    }
+    if (this.phase !== 'reveal' || this.state.resolved) return;
+
+    const victimInput = (name) => ctx.inputs(this.key(name))[this.victimId];
+    const kind = this.twist.kind;
+    if ((kind === 'buddy' || kind === 'give') && victimInput('choice')) this.finalize();
+    if (kind === 'truth' && victimInput('truth')) this.finalize();
+    if (kind === 'rule' && victimInput('rule')) this.finalize();
+    if (kind === 'challenge') {
+      const votes = Object.keys(ctx.inputs(this.key('judge')));
+      const judges = this.judges();
+      if (judges.length && judges.every((player) => votes.includes(player.id))) this.finalize();
+    }
+  }
+
+  drawFromDeck(deck, onlineIds, lastId) {
+    let next = deck.filter((id) => onlineIds.includes(id));
+    if (!next.length) {
+      const fresh = shuffle(onlineIds.filter((id) => id !== lastId));
+      next = lastId && onlineIds.includes(lastId) ? [lastId, ...fresh] : fresh;
+    }
+    const id = next.pop();
+    return { id, deck: next };
+  }
+
+  spinWheel() {
+    this.transition(async () => {
+      const data = await loadData(DATA);
+      const onlineIds = this.ctx.onlinePlayers.map((player) => player.id);
+      const hasRules = Object.keys(this.ctx.houseRules).length > 0;
+
+      const first = this.drawFromDeck(this.state.deck ?? [], onlineIds, this.victimId);
+      const candidates = data.twists
+        .map((twist, index) => ({ ...twist, index }))
+        .filter((twist) => twist.index !== this.state.lastTwist)
+        .filter((twist) => twist.kind !== 'clear-rules' || hasRules);
+      const twist = weightedPick(candidates);
+
+      let deck = first.deck;
+      let secondId = null;
+      if (twist.kind === 'double') {
+        const second = this.drawFromDeck(deck, onlineIds.filter((id) => id !== first.id), first.id);
+        secondId = second.id ?? null;
+        deck = second.deck;
+      }
+
+      const spin = {
+        victimId: first.id,
+        secondId,
+        twist,
+        spunAt: serverNow(),
+        challenge: twist.kind === 'challenge' ? pick(data.challenges) : null,
+        truth: twist.kind === 'truth' ? pick(data.truths) : null,
+        rule: twist.kind === 'preset-rule' ? pick(data.rules) : null,
+        coin: twist.kind === 'coin' ? pick(['nice', 'naughty']) : null,
+      };
+      const game = {
+        phase: 'reveal',
+        round: this.round + 1,
+        deck,
+        spin,
+        lastTwist: twist.index,
+        resolved: false,
+        newRule: null,
+        outcome: null,
+      };
+
+      if (INTERACTIVE.includes(twist.kind)) return { game };
+      return this.resolvedPayload(game, spin, this.immediateEntries(spin, onlineIds));
+    });
+  }
+
+  immediateEntries({ victimId, secondId, twist, coin }, onlineIds) {
+    const { amount = 1, title } = twist;
+    switch (twist.kind) {
+      case 'drink':
+      case 'clear-rules':
+        return [penalize(victimId, amount, title)];
+      case 'everyone-else':
+        return onlineIds.filter((id) => id !== victimId).map((id) => penalize(id, amount, title));
+      case 'everyone':
+        return onlineIds.map((id) => penalize(id, amount, title));
+      case 'double':
+        return [victimId, secondId].filter(Boolean).map((id) => penalize(id, amount, title));
+      case 'coin':
+        return coin === 'naughty' ? [penalize(victimId, amount * 2, 'Naughty!')] : [];
+      case 'lucky':
+        return [award(victimId, amount, title)];
+      default:
+        return [];
+    }
+  }
+
+  resolvedPayload(game, spin, entries, newRuleText = null) {
+    const round = game.round ?? this.round;
+    const extra = {};
+    let newRule = newRuleText;
+    if (spin.twist.kind === 'preset-rule' && spin.rule) {
+      extra[`rules/r${round}`] = spin.rule;
+      newRule = `${spin.rule.title}: ${spin.rule.text}`;
+    }
+    if (newRuleText) extra[`rules/r${round}`] = { title: `${this.ctx.player(spin.victimId)?.name ?? 'House'}'s rule`, text: newRuleText };
+    if (spin.twist.kind === 'clear-rules') extra.rules = null;
+
+    const payload = this.withOutcome({ ...game, resolved: true, newRule }, entries);
+    return { ...payload, extra };
+  }
+
+  finalize() {
+    this.transition(() => {
+      const { ctx } = this;
+      const { amount = 1, title, kind } = this.twist;
+      const victimId = this.victimId;
+      const input = (name) => ctx.inputs(this.key(name))[victimId];
+      const victimName = this.victim?.name ?? 'someone';
+      let entries = [];
+      let ruleText = null;
+
+      if (kind === 'buddy') entries = [victimId, input('choice')].filter(Boolean).map((id) => penalize(id, amount, title));
+      if (kind === 'give' && input('choice')) entries = [penalize(input('choice'), amount, `Gift from ${victimName}`)];
+      if (kind === 'truth') {
+        entries = input('truth') === 'answered' ? [award(victimId, 1, 'Told the truth')] : [penalize(victimId, amount, 'Refused to answer')];
+      }
+      if (kind === 'challenge') {
+        const votes = Object.values(ctx.inputs(this.key('judge')));
+        const passed = votes.filter((vote) => vote === 'pass').length >= votes.filter((vote) => vote === 'fail').length;
+        entries = passed ? [award(victimId, 1, 'Passed the challenge')] : [penalize(victimId, amount, 'Failed the challenge')];
+      }
+      if (kind === 'rule') ruleText = input('rule') ?? null;
+
+      return this.resolvedPayload({ step: this.nextStep() }, this.spin, entries, ruleText);
+    });
+  }
+}

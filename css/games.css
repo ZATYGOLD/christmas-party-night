@@ -496,73 +496,6 @@
   font-size: 1.2rem;
 }
 
-/* Advent Calendar */
-.advent-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-2);
-}
-
-.advent-door {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  background: linear-gradient(135deg, var(--color-red), var(--color-red-dark));
-  border: 2px solid rgba(242, 193, 78, 0.6);
-  border-radius: var(--radius-sm);
-  color: var(--color-gold);
-  font-size: 1.4rem;
-  font-weight: 800;
-}
-
-button.advent-door {
-  cursor: pointer;
-}
-
-button.advent-door:active {
-  transform: scale(0.94);
-}
-
-.advent-door:nth-child(3n) {
-  background: linear-gradient(135deg, #2f7a4b, #1d5a35);
-}
-
-.advent-door.is-opened {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-}
-
-.advent-reveal {
-  align-items: center;
-  text-align: center;
-  animation: door-open 500ms ease;
-}
-
-.advent-reveal__emoji {
-  font-size: 3.5rem;
-}
-
-.advent-reveal__title {
-  font-size: 1.6rem;
-  color: var(--color-gold);
-}
-
-.advent-reveal__text {
-  font-size: 1.2rem;
-  font-weight: 600;
-}
-
-.advent-reveal__badge {
-  font-size: 1rem;
-}
-
-@keyframes door-open {
-  from {
-    opacity: 0;
-    transform: perspective(600px) rotateY(-70deg);
-  }
-}
-
 /* Wheel */
 .wheel {
   --wheel-size: min(240px, 70vw);
@@ -769,4 +702,58 @@ button.advent-door:active {
 
 .leaderboard--compact .leaderboard__score {
   font-size: 1.1rem;
+}
+
+/* Santa's Roulette */
+.reel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  background: radial-gradient(circle, rgba(242, 193, 78, 0.18), transparent 70%);
+  border: 3px dashed rgba(242, 193, 78, 0.5);
+  border-radius: var(--radius);
+  text-align: center;
+  transition: border-color var(--transition), transform 300ms ease;
+}
+
+.reel.is-landed {
+  border-style: solid;
+  border-color: var(--color-gold);
+  transform: scale(1.03);
+}
+
+.reel__avatar {
+  font-size: 4.5rem;
+  line-height: 1;
+}
+
+.reel__name {
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.twist-card {
+  align-items: center;
+  text-align: center;
+}
+
+.twist-card__emoji {
+  font-size: 3rem;
+}
+
+.twist-card__title {
+  font-size: 1.6rem;
+  color: var(--color-gold);
+}
+
+.twist-card__text {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.twist-card__coin {
+  font-size: 1.5rem;
+  font-weight: 800;
 }

@@ -42,7 +42,7 @@ export class GameScreen extends Screen {
         h('h1', { class: 'game-header__title' }, entry.emoji, ' ', entry.title),
         me && h('span', { class: 'game-header__me' }, me.avatar, ' ', formatPoints(me.score)),
       ),
-      ActiveRules({ rules: this.ctx.adventRules }),
+      ActiveRules({ rules: this.ctx.houseRules }),
       h('div', { class: 'game-header__actions' },
         Button({ label: this.showInvite ? '✕ Close invite' : '➕ Invite', variant: 'ghost', size: 'small', onClick: () => this.toggleInvite() }),
         isHost && Button({ label: '↩ Back to lobby', variant: 'ghost', size: 'small', onClick: () => this.endGame() }),

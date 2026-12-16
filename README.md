@@ -12,7 +12,7 @@ Every game works with **2 to 12 players**.
 | 🧝 Who's the Elf? | Everyone gets the secret word except the Elf (2 Elves at 8+ players). Say one-word clues, then vote. A caught Elf gets one guess at the word. **With 2 players** it's a duel: one of you might be the Elf, or nobody is, and each player calls it. |
 | 🎶 Emoji Carols | Guess the Christmas song or movie from emojis. 3 / 2 / 1 points by speed; misses drink 1; the fastest player gives 2 sips. |
 | 📋 Survey Says | Two teams guess the top 5 answers (1 vs 1 with 2 players). 3 strikes and the other team can steal the bank. Losers drink 2, plus 1 per strike. |
-| 🗓️ Advent Calendar | The host opens doors that hide house rules (they stay on everyone's screen all night), instant challenges and gifts. |
+| 🎰 Santa's Roulette | Anyone taps Spin: a reel lands on a random person (everyone gets picked before anyone is picked twice), then a twist card flips: drink, pick a buddy, gift your sips, Rudolph's Revenge, coin flip, Elf Challenge, Truth or Drink, make a house rule, the Grinch steals the rules… |
 | 🎨 Draw, Act or Do | Spin the wheel: draw on your phone (it appears live on everyone's screen), act it out, or complete a challenge in 60 seconds. |
 | 🏆 Final Scores | Crowns the **Head Elf** and hands out the **Lump of Coal**. |
 
@@ -74,7 +74,7 @@ database.rules.json Firebase Realtime Database security rules
 
 - **Components** are functions that take a props object and return a DOM element.
 - **Screens** extend `Screen`, render with `this.render(...)` and register cleanups with `this.onCleanup(...)`.
-- **Room data** lives at `rooms/{CODE}` in Firebase: `players`, `settings`, `game` (public state), `secrets` (per-player hidden info), `inputs` (votes and answers), `advent` and `drawing`.
+- **Room data** lives at `rooms/{CODE}` in Firebase: `players`, `settings`, `game` (public state), `secrets` (per-player hidden info), `inputs` (votes and answers), `rules` (house rules) and `drawing`.
 - **Games** extend `Game`. The static `setup()` builds the starting state; `render(view)` builds the current phase, using `view.slot()` for parts that update live; `hostUpdate()` runs only on the host's phone and advances the game with `transition()`.
 - **The host's phone runs the game.** Keep it open (the screen is kept awake automatically). Other phones only send votes, answers and drawings.
 - No build step: plain ES modules, served as-is by GitHub Pages.

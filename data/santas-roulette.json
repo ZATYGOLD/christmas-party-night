@@ -1,0 +1,206 @@
+{
+  "twists": [
+    {
+      "kind": "drink",
+      "amount": 1,
+      "weight": 3,
+      "emoji": "🎅",
+      "title": "Ho Ho Ho!",
+      "text": "Santa picked you. {victim} {drinks:1}."
+    },
+    {
+      "kind": "drink",
+      "amount": 2,
+      "weight": 2,
+      "emoji": "🔔",
+      "title": "Double Jingle",
+      "text": "Two bells, two sips. {victim} {drinks:2}."
+    },
+    {
+      "kind": "drink",
+      "amount": 3,
+      "weight": 1,
+      "emoji": "📜",
+      "title": "Naughty List",
+      "text": "Santa checked the list twice. {victim} {drinks:3}!"
+    },
+    {
+      "kind": "drink",
+      "amount": 1,
+      "weight": 2,
+      "emoji": "🏘️",
+      "title": "Neighbours",
+      "text": "{victim} and the people sitting on either side of them {drink:1}."
+    },
+    {
+      "kind": "everyone-else",
+      "amount": 1,
+      "weight": 2,
+      "emoji": "🦌",
+      "title": "Rudolph's Revenge",
+      "text": "{victim} is safe. Everyone ELSE {drinks:1}!"
+    },
+    {
+      "kind": "everyone",
+      "amount": 1,
+      "weight": 1,
+      "emoji": "🥂",
+      "title": "Cheers!",
+      "text": "{victim} leads a toast. Everybody {drinks:1}!"
+    },
+    {
+      "kind": "buddy",
+      "amount": 2,
+      "weight": 2,
+      "emoji": "💋",
+      "title": "Mistletoe Moment",
+      "text": "{victim} picks a buddy. You both {drink:2}."
+    },
+    {
+      "kind": "give",
+      "amount": 2,
+      "weight": 2,
+      "emoji": "🎁",
+      "title": "Secret Santa",
+      "text": "{victim} is safe and gives {sips:2} to anyone they like."
+    },
+    {
+      "kind": "give",
+      "amount": 3,
+      "weight": 1,
+      "emoji": "🛍️",
+      "title": "Santa's Sack",
+      "text": "{victim} hands {sips:3} to one lucky person."
+    },
+    {
+      "kind": "double",
+      "amount": 2,
+      "weight": 2,
+      "emoji": "🛷",
+      "title": "Sleigh Ride",
+      "text": "{victim} and {second} share a sleigh. You both {drink:2}."
+    },
+    {
+      "kind": "coin",
+      "amount": 2,
+      "weight": 2,
+      "emoji": "🪙",
+      "title": "Naughty or Nice?",
+      "text": "Santa flips a coin for {victim}. Nice: safe! Naughty: {drink:4}."
+    },
+    {
+      "kind": "lucky",
+      "amount": 2,
+      "weight": 1,
+      "emoji": "✨",
+      "title": "Christmas Miracle",
+      "text": "{victim} gets 2 bonus points and nothing else happens. Merry Christmas!"
+    },
+    {
+      "kind": "challenge",
+      "amount": 2,
+      "weight": 3,
+      "emoji": "🧝",
+      "title": "Elf Challenge",
+      "text": "{victim}: {challenge} Everyone else judges. Fail and {drink:2}."
+    },
+    {
+      "kind": "truth",
+      "amount": 2,
+      "weight": 3,
+      "emoji": "🤫",
+      "title": "Truth or Drink",
+      "text": "{victim}, answer honestly: {truth} Refuse and {drink:2}."
+    },
+    {
+      "kind": "rule",
+      "amount": 0,
+      "weight": 2,
+      "emoji": "👑",
+      "title": "Rule Maker",
+      "text": "{victim} makes up a new house rule for the rest of the night. Break it and you pay!"
+    },
+    {
+      "kind": "preset-rule",
+      "amount": 0,
+      "weight": 2,
+      "emoji": "📜",
+      "title": "New House Rule",
+      "text": "{rule} {victim} is the rule keeper and decides who breaks it."
+    },
+    {
+      "kind": "clear-rules",
+      "amount": 1,
+      "weight": 1,
+      "emoji": "💚",
+      "title": "The Grinch!",
+      "text": "The Grinch stole every house rule! {victim} {drinks:1} for letting it happen."
+    }
+  ],
+  "challenges": [
+    "Say 'Rudolph the red-nosed reindeer' 3 times fast.",
+    "Name 5 of Santa's reindeer in 10 seconds.",
+    "Do your best Santa laugh without smiling.",
+    "Hum a Christmas song until someone guesses it.",
+    "Name 5 Christmas movies in 15 seconds.",
+    "Balance a spoon on your nose for 5 seconds.",
+    "Say 'Merry Christmas' in 3 languages.",
+    "Do 10 jumping jacks while saying 'jingle'.",
+    "Tell a Christmas joke. Someone has to laugh.",
+    "Spell 'REINDEER' backwards out loud.",
+    "Give the host a 15-second toast without saying 'um'.",
+    "Stand on one leg for 15 seconds with your eyes closed.",
+    "Do your best impression of someone at this party.",
+    "Name everyone at the party in 10 seconds."
+  ],
+  "truths": [
+    "What's the worst present you've ever received?",
+    "Have you ever regifted a present? What was it?",
+    "Who here would you least like to be stuck in a chimney with?",
+    "What's the most embarrassing thing you've done at a Christmas party?",
+    "What's one present you secretly want this year?",
+    "Have you ever peeked at your presents early?",
+    "What's the cheapest gift you've ever given?",
+    "Who at this party would Santa put on the naughty list?",
+    "What's your most cringe Christmas photo?",
+    "What's a Christmas tradition you secretly hate?",
+    "Who here do you think is the best gift giver?",
+    "What's the last lie you told?",
+    "What's the most you've ever spent on one present?",
+    "Have you ever forgotten to buy someone a gift? Who?"
+  ],
+  "rules": [
+    {
+      "title": "No 'Christmas'",
+      "text": "Nobody may say the word 'Christmas'."
+    },
+    {
+      "title": "Left Hand Only",
+      "text": "Drinks may only be held in your left hand."
+    },
+    {
+      "title": "No Names",
+      "text": "No first names allowed. Call everyone by an elf name instead."
+    },
+    {
+      "title": "Pointing Ban",
+      "text": "No pointing with fingers. Use your elbow instead."
+    },
+    {
+      "title": "Rudolph's Nose",
+      "text": "Whenever someone pays a penalty, everyone touches their nose. The last one pays too."
+    },
+    {
+      "title": "Ho Ho Ho",
+      "text": "Say 'Ho ho ho' before speaking to the host."
+    },
+    {
+      "title": "Jingle Hands",
+      "text": "Whenever someone says 'yes', everyone shakes their hands like bells. Last one pays."
+    },
+    {
+      "title": "Snow Angels",
+      "text": "Whenever someone says 'snow', everyone raises their arms. The last one pays."
+    }
+  ]
+}

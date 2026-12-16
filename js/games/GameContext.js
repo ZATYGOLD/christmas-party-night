@@ -44,8 +44,8 @@ export class GameContext {
     return this.players.filter((player) => player.online !== false);
   }
 
-  get adventRules() {
-    return this.room?.advent?.rules ?? {};
+  get houseRules() {
+    return this.room?.rules ?? {};
   }
 
   get phoneFreePlayers() {

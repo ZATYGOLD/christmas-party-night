@@ -55,7 +55,7 @@ export class BigScreen extends Screen {
           h('p', { class: 'eyebrow' }, 'Scan to join'),
           h('p', { class: 'room-code' }, room.code),
         ),
-        view.slot(() => ActiveRules({ rules: this.ctx.adventRules })),
+        view.slot(() => ActiveRules({ rules: this.ctx.houseRules })),
         h('section', { class: 'card stack' },
           h('h2', { class: 'card__title' }, 'Scores'),
           view.slot(() => Leaderboard({ players: this.ctx.players, compact: true })),
@@ -79,7 +79,7 @@ export class BigScreen extends Screen {
       ),
       h('section', { class: 'big-screen__players' },
         h('h2', {}, `${players.length} ${players.length === 1 ? 'player' : 'players'} at the party`),
-        ActiveRules({ rules: room.advent?.rules }),
+        ActiveRules({ rules: room.rules }),
         h('ul', { class: 'big-roster' }, players.map((player) =>
           h('li', { class: cx('big-roster__player', !player.online && 'is-offline') },
             h('span', { class: 'big-roster__avatar' }, player.avatar),

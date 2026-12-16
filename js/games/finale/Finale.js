@@ -4,6 +4,8 @@ import { HostControls } from '../../components/HostControls.js';
 import { Leaderboard } from '../../components/Leaderboard.js';
 
 export class Finale extends Game {
+  static minPlayers = 1;
+
   static async setup() {
     return { game: { phase: 'scores' } };
   }

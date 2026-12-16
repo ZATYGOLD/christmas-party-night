@@ -28,8 +28,6 @@ const otherTeam = (team) => (team === 'a' ? 'b' : 'a');
 const teamLabel = (team) => `${TEAMS[team].emoji} ${TEAMS[team].name}`;
 
 export class SurveySays extends Game {
-  static minPlayers = 4;
-
   static async setup(ctx) {
     const players = shuffle(ctx.onlinePlayers).map((player) => player.id);
     const teams = { a: players.filter((_, i) => i % 2 === 0), b: players.filter((_, i) => i % 2 === 1) };

@@ -17,8 +17,6 @@ const TYPES = {
 const doorKey = (door) => `door-${door}`;
 
 export class AdventCalendar extends Game {
-  static minPlayers = 2;
-
   static async setup(ctx) {
     const items = await loadData('advent-calendar');
     const hasOrder = Array.isArray(ctx.room?.advent?.order);

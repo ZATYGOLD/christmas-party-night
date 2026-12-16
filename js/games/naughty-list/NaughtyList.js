@@ -14,8 +14,6 @@ const ROUNDS = 8;
 const MAX_PENALTY = 3;
 
 export class NaughtyList extends Game {
-  static minPlayers = 3;
-
   static async setup() {
     const prompts = sample(await loadData('naughty-list'), ROUNDS);
     return { game: { phase: 'vote', prompts } };
@@ -50,7 +48,7 @@ export class NaughtyList extends Game {
     return [
       this.promptCard(),
       view.slot(() => VotePanel({
-        options: playerOptions(ctx.onlinePlayers.filter((player) => player.id !== ctx.meId)),
+        options: playerOptions(ctx.onlinePlayers, ctx.meId),
         selectedId: ctx.myInput(this.voteKey),
         onVote: (id) => ctx.submit(this.voteKey, id),
       })),

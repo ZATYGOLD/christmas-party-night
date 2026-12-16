@@ -21,14 +21,17 @@ import { WaitingStatus } from '../../components/WaitingStatus.js';
 const TWO_ELVES_FROM = 8;
 const GUESS_SECONDS = 30;
 const ANSWER_KEY = 'answer';
+const DUEL_OPTIONS = [
+  { id: 'elf', avatar: '🧝', name: 'Elf!' },
+  { id: 'clear', avatar: '😇', name: 'Innocent' },
+];
 
 export class WhosTheElf extends Game {
-  static minPlayers = 3;
-
   static async setup(ctx) {
     const { word, category, aliases = [] } = pick(await loadData('whos-the-elf'));
     const players = shuffle(ctx.onlinePlayers);
-    const elfCount = players.length >= TWO_ELVES_FROM ? 2 : 1;
+    const duel = players.length === 2;
+    const elfCount = duel ? Math.round(Math.random()) : players.length >= TWO_ELVES_FROM ? 2 : 1;
     const elves = players.slice(0, elfCount).map((player) => player.id);
 
     const secrets = { [ANSWER_KEY]: { word, aliases } };
@@ -37,7 +40,13 @@ export class WhosTheElf extends Game {
     }
 
     return {
-      game: { phase: 'roles', category, elfCount, order: shuffle(players).map((player) => player.id) },
+      game: {
+        phase: 'roles',
+        category,
+        duel,
+        elfCount: duel ? null : elfCount,
+        order: shuffle(players).map((player) => player.id),
+      },
       secrets,
     };
   }
@@ -54,8 +63,14 @@ export class WhosTheElf extends Game {
     return this.state.order.filter((id) => this.ctx.hostSecret(id)?.role === 'elf');
   }
 
+  opponent(id) {
+    return this.state.order.find((other) => other !== id);
+  }
+
   categoryCard() {
-    const elfText = this.state.elfCount === 2 ? 'There are 2 Elves hiding among you.' : 'One Elf is hiding among you.';
+    const elfText = this.state.duel
+      ? 'One of you might be the Elf… or maybe nobody is!'
+      : this.state.elfCount === 2 ? 'There are 2 Elves hiding among you.' : 'One Elf is hiding among you.';
     return PromptCard({ eyebrow: 'Category', text: this.state.category, detail: elfText });
   }
 
@@ -99,7 +114,9 @@ export class WhosTheElf extends Game {
     return [
       PromptCard({
         eyebrow: 'Clue time',
-        text: 'Going in order, say ONE word out loud that hints at the secret word.',
+        text: this.state.duel
+          ? 'Take turns saying ONE word that hints at the secret word. Go around twice.'
+          : 'Going in order, say ONE word out loud that hints at the secret word.',
         detail: 'Too obvious and the Elf learns the word. Elves: bluff!',
       }),
       PlayerOrder({ players: this.participants }),
@@ -112,6 +129,27 @@ export class WhosTheElf extends Game {
   }
 
   renderVote(view) {
+    return this.state.duel ? this.renderDuelVote(view) : this.renderGroupVote(view);
+  }
+
+  renderDuelVote(view) {
+    const { ctx } = this;
+    const other = ctx.player(this.opponent(ctx.meId));
+    return [
+      PromptCard({
+        eyebrow: 'Vote',
+        text: this.isParticipant && other ? `Is ${other.avatar} ${other.name} the Elf?` : 'Is there an Elf?',
+        detail: 'Maybe there is no Elf at all…',
+        size: 'large',
+      }),
+      view.slot(() => (this.isParticipant
+        ? VotePanel({ options: DUEL_OPTIONS, selectedId: ctx.myInput('vote'), onVote: (id) => ctx.submit('vote', id) })
+        : h('p', { class: 'muted center' }, 'Players are voting…'))),
+      view.slot(() => WaitingStatus({ done: this.countDone('vote'), total: this.onlineParticipants().length, verb: 'voted' })),
+    ];
+  }
+
+  renderGroupVote(view) {
     const { ctx } = this;
     return [
       PromptCard({ eyebrow: 'Vote', text: 'Who is the Elf?', size: 'large' }),
@@ -161,10 +199,11 @@ export class WhosTheElf extends Game {
     const { word, elves = [], caught = [], counts = {}, accused = [] } = this.state;
     const elfNames = elves.map((id) => ctx.player(id)).filter(Boolean)
       .map((player) => `${player.avatar} ${player.name}${caught.includes(player.id) ? '' : ' (escaped!)'}`);
+    const elfText = elfNames.length ? elfNames.join(' & ') : 'Nobody! 😇 There was no Elf.';
 
     return [
       PromptCard({ eyebrow: 'The secret word was', text: word, size: 'large' }),
-      PromptCard({ eyebrow: elves.length === 1 ? 'The Elf was' : 'The Elves were', text: elfNames.join(' & ') }),
+      PromptCard({ eyebrow: elves.length > 1 ? 'The Elves were' : 'The Elf was', text: elfText }),
       Object.keys(counts).length > 0 && TallyList({ rows: tallyRows(ctx, counts, accused) }),
       view.slot(() => OutcomeList({ outcome: this.state.outcome, ctx })),
       view.slot(() => ctx.isHost && HostControls({
@@ -200,10 +239,21 @@ export class WhosTheElf extends Game {
     this.transition(() => ({ game: { phase } }));
   }
 
+  groupVerdict() {
+    const counts = countVotes(this.ctx.inputs('vote'));
+    const { ids: accused } = topVoted(counts);
+    return { counts, accused };
+  }
+
+  duelVerdict() {
+    const votes = this.ctx.inputs('vote');
+    const accused = this.state.order.filter((id) => votes[this.opponent(id)] === 'elf');
+    return { counts: {}, accused };
+  }
+
   resolveVote() {
     this.transition(() => {
-      const counts = countVotes(this.ctx.inputs('vote'));
-      const { ids: accused } = topVoted(counts);
+      const { counts, accused } = this.state.duel ? this.duelVerdict() : this.groupVerdict();
       const caught = this.elves.filter((id) => accused.includes(id));
       if (caught.length) {
         return { game: { phase: 'guess', counts, accused, caught, endsAt: deadline(GUESS_SECONDS) } };
@@ -223,19 +273,39 @@ export class WhosTheElf extends Game {
     const elves = this.elves;
     const { word, aliases } = this.ctx.hostSecret(ANSWER_KEY);
     const guesses = this.ctx.inputs('guess');
-    const helpers = this.state.order.filter((id) => !elves.includes(id));
     const escaped = elves.filter((id) => !caught.includes(id));
-    const wronglyAccused = accused.filter((id) => !elves.includes(id));
 
-    const entries = [
+    const guessedWord = caught.filter((id) => guesses[id] && isMatch(guesses[id], [word, ...aliases]))
+      .map((id) => award(id, 2, 'Guessed the word'));
+
+    const entries = this.state.duel
+      ? [...this.duelEntries(elves, caught, escaped), ...guessedWord]
+      : [...this.groupEntries(elves, caught, escaped, accused), ...guessedWord];
+
+    return this.withOutcome({ phase: 'result', word, elves, counts, accused, caught }, entries);
+  }
+
+  duelEntries(elves, caught, escaped) {
+    const votes = this.ctx.inputs('vote');
+    const helpers = this.state.order.filter((id) => !elves.includes(id) && votes[id]);
+    return [
+      ...helpers.map((id) => {
+        const truth = elves.includes(this.opponent(id)) ? 'elf' : 'clear';
+        return votes[id] === truth ? award(id, 2, 'Called it') : penalize(id, 1, 'Got fooled');
+      }),
+      ...caught.map((id) => penalize(id, 2, 'Caught being the Elf')),
+      ...escaped.map((id) => award(id, 3, 'Escaped as the Elf')),
+    ];
+  }
+
+  groupEntries(elves, caught, escaped, accused) {
+    const helpers = this.state.order.filter((id) => !elves.includes(id));
+    const wronglyAccused = accused.filter((id) => !elves.includes(id));
+    return [
       ...caught.map((id) => penalize(id, 3, 'Caught being the Elf')),
       ...escaped.map((id) => award(id, 3, 'Escaped as the Elf')),
       ...helpers.map((id) => (caught.length ? award(id, 1, 'Caught an Elf') : penalize(id, 1, 'The Elf escaped'))),
       ...wronglyAccused.map((id) => penalize(id, 1, 'Wrongly accused')),
-      ...caught.filter((id) => guesses[id] && isMatch(guesses[id], [word, ...aliases]))
-        .map((id) => award(id, 2, 'Guessed the word')),
     ];
-
-    return this.withOutcome({ phase: 'result', word, elves, counts, accused, caught }, entries);
   }
 }

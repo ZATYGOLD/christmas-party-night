@@ -31,8 +31,6 @@ const JUDGE_OPTIONS = [
 ];
 
 export class DrawActDo extends Game {
-  static minPlayers = 3;
-
   static async setup(ctx) {
     return { game: { phase: 'spin', order: shuffle(ctx.onlinePlayers).map((player) => player.id) } };
   }

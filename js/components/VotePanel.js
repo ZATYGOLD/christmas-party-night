@@ -13,5 +13,5 @@ export function VotePanel({ options, selectedId, onVote, disabled = false }) {
   ));
 }
 
-export const playerOptions = (players) =>
-  players.map(({ id, avatar, name }) => ({ id, avatar, name }));
+export const playerOptions = (players, meId) =>
+  players.map(({ id, avatar, name }) => ({ id, avatar, name: id === meId ? `${name} (you)` : name }));

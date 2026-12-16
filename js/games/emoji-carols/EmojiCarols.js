@@ -20,8 +20,6 @@ const GIFT_SIPS = 2;
 const WRONG_MESSAGES = ['Not quite! Try again.', 'Nope! Keep guessing.', 'Close? Try again!'];
 
 export class EmojiCarols extends Game {
-  static minPlayers = 2;
-
   static async setup() {
     const puzzles = sample(await loadData('emoji-carols'), ROUNDS);
     return { game: { phase: 'question', puzzles, endsAt: deadline(ANSWER_SECONDS) } };

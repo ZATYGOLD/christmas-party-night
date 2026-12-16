@@ -1,7 +1,8 @@
 import { scoreDeltas } from '../core/scoring.js';
+import { MIN_PLAYERS } from '../config/constants.js';
 
 export class Game {
-  static minPlayers = 1;
+  static minPlayers = MIN_PLAYERS;
 
   static async setup() {
     return { game: { phase: 'start' } };

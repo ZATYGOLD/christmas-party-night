@@ -82,7 +82,7 @@ export class LobbyScreen extends Screen {
         meId: me.id,
         onRemove: isHost ? (player) => this.removePlayer(player) : null,
       }),
-      players.length < MIN_PLAYERS && h('p', { class: 'muted small' }, `Most games need at least ${MIN_PLAYERS} players.`),
+      players.length < MIN_PLAYERS && h('p', { class: 'muted small' }, `Games need at least ${MIN_PLAYERS} players.`),
     );
   }
 

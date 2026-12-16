@@ -4,15 +4,17 @@ A phone-based Christmas party game for 5–10 adults. The host creates a room, g
 
 ## Games
 
-| Game | Players | How it works |
-| --- | --- | --- |
-| 🎁 Naughty List | 3+ | Everyone votes on "Who is most likely to…". Most votes drinks 1 per vote (max 3); voting with the crowd earns a point. |
-| 🧝 Who's the Elf? | 3+ | Everyone gets the secret word except the Elf (2 Elves at 8+ players). Say one-word clues, then vote. A caught Elf gets one guess at the word. |
-| 🎶 Emoji Carols | 2+ | Guess the Christmas song or movie from emojis. 3 / 2 / 1 points by speed; misses drink 1; the fastest player gives 2 sips. |
-| 📋 Survey Says | 4+ | Two teams guess the top 5 answers. 3 strikes and the other team can steal the bank. Losers drink 2, plus 1 per strike. |
-| 🗓️ Advent Calendar | 2+ | The host opens doors that hide house rules (they stay on everyone's screen all night), instant challenges and gifts. |
-| 🎨 Draw, Act or Do | 3+ | Spin the wheel: draw on your phone (it appears live on everyone's screen), act it out, or complete a challenge in 60 seconds. |
-| 🏆 Final Scores | | Crowns the **Head Elf** and hands out the **Lump of Coal**. |
+Every game works with **2 to 12 players**.
+
+| Game | How it works |
+| --- | --- |
+| 🎁 Naughty List | Everyone votes on "Who is most likely to…" (you can vote for yourself). Most votes drinks 1 per vote (max 3); voting with the crowd earns a point. |
+| 🧝 Who's the Elf? | Everyone gets the secret word except the Elf (2 Elves at 8+ players). Say one-word clues, then vote. A caught Elf gets one guess at the word. **With 2 players** it's a duel: one of you might be the Elf, or nobody is, and each player calls it. |
+| 🎶 Emoji Carols | Guess the Christmas song or movie from emojis. 3 / 2 / 1 points by speed; misses drink 1; the fastest player gives 2 sips. |
+| 📋 Survey Says | Two teams guess the top 5 answers (1 vs 1 with 2 players). 3 strikes and the other team can steal the bank. Losers drink 2, plus 1 per strike. |
+| 🗓️ Advent Calendar | The host opens doors that hide house rules (they stay on everyone's screen all night), instant challenges and gifts. |
+| 🎨 Draw, Act or Do | Spin the wheel: draw on your phone (it appears live on everyone's screen), act it out, or complete a challenge in 60 seconds. |
+| 🏆 Final Scores | Crowns the **Head Elf** and hands out the **Lump of Coal**. |
 
 **Drinking Mode** (host toggle in the lobby): penalties become sips instead of lost points. Sips, never shots, and any drink counts.
 

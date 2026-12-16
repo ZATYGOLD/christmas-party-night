@@ -85,6 +85,7 @@ export class SurveySays extends Game {
       h('div', { class: cx('team-score', team === this.guessingTeam && this.phase !== 'result' && 'is-active', team === this.myTeam && 'is-mine') },
         h('span', { class: 'team-score__name' }, teamLabel(team)),
         h('span', { class: 'team-score__points' }, teamScores?.[team] ?? 0),
+        h('span', { class: 'team-score__members' }, this.state.teams[team].map((id) => this.ctx.player(id)?.avatar).filter(Boolean).join(' ')),
         team === this.myTeam && h('span', { class: 'badge' }, 'Your team'),
         team === control && this.phase === 'board' && h('span', { class: 'badge badge--gold' }, 'Guessing'),
       ),
@@ -125,13 +126,26 @@ export class SurveySays extends Game {
       },
     });
     const waiting = h('p', { class: 'muted center' }, `Waiting for ${teamLabel(team)}…`);
+    const proxyInput = AnswerInput({
+      placeholder: `Type their answer for ${TEAMS[team].name}`,
+      buttonLabel: 'Guess',
+      onSubmit: async (text) => {
+        const member = this.phoneFreeMember(team);
+        if (member) await ctx.pushInputFor(member, this.guessKey, { text });
+        return null;
+      },
+    });
+    const proxyLabel = h('p', { class: 'eyebrow' }, '📵 For players without phones');
     view.effect(() => {
       const canGuess = this.myTeam === team;
+      const canProxy = ctx.isHost && !canGuess && Boolean(this.phoneFreeMember(team));
       input.hidden = !canGuess;
       waiting.hidden = canGuess;
+      proxyInput.hidden = !canProxy;
+      proxyLabel.hidden = !canProxy;
     });
 
-    return [banner, input, waiting, view.slot(() => this.renderFeed())];
+    return [banner, input, waiting, proxyLabel, proxyInput, view.slot(() => this.renderFeed())];
   }
 
   renderFeed() {
@@ -162,7 +176,26 @@ export class SurveySays extends Game {
     ];
   }
 
+  phoneFreeMember(team) {
+    return this.state.teams[team].find((id) => this.ctx.isPhoneFree(id)) ?? null;
+  }
+
+  assignLateJoiners() {
+    const { teams } = this.state;
+    const assigned = new Set([...teams.a, ...teams.b]);
+    const newcomers = this.ctx.onlinePlayers.filter((player) => !assigned.has(player.id));
+    if (!newcomers.length) return false;
+
+    this.transition(() => {
+      const next = { a: [...teams.a], b: [...teams.b] };
+      for (const player of newcomers) (next.a.length <= next.b.length ? next.a : next.b).push(player.id);
+      return { game: { teams: next, step: this.nextStep() } };
+    });
+    return true;
+  }
+
   hostUpdate() {
+    if (this.assignLateJoiners()) return;
     if (this.phase === 'result') return;
     const handled = this.state.handled ?? {};
     const pending = this.ctx.inputList(this.guessKey).find((guess) => !handled[guess.id]);

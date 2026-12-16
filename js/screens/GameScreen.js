@@ -5,6 +5,7 @@ import { formatPoints } from '../core/scoring.js';
 import { findGame } from '../games/registry.js';
 import { ActiveRules } from '../components/ActiveRules.js';
 import { Button } from '../components/Button.js';
+import { InvitePanel } from '../components/InvitePanel.js';
 
 const TICK_INTERVAL = 1000;
 
@@ -15,6 +16,7 @@ export class GameScreen extends Screen {
     this.gameSession = null;
     this.renderKey = null;
     this.view = null;
+    this.showInvite = false;
 
     this.onCleanup(this.app.connection.subscribe(() => this.update()));
     const timer = setInterval(() => this.tick(), TICK_INTERVAL);
@@ -58,8 +60,17 @@ export class GameScreen extends Screen {
         me && h('span', { class: 'game-header__me' }, me.avatar, ' ', formatPoints(me.score)),
       ),
       ActiveRules({ rules: this.ctx.adventRules }),
-      isHost && Button({ label: '↩ Back to lobby', variant: 'ghost', size: 'small', onClick: () => this.endGame() }),
+      h('div', { class: 'game-header__actions' },
+        Button({ label: this.showInvite ? '✕ Close invite' : '➕ Invite', variant: 'ghost', size: 'small', onClick: () => this.toggleInvite() }),
+        isHost && Button({ label: '↩ Back to lobby', variant: 'ghost', size: 'small', onClick: () => this.endGame() }),
+      ),
+      this.showInvite && InvitePanel({ code: this.ctx.room.code }),
     );
+  }
+
+  toggleInvite() {
+    this.showInvite = !this.showInvite;
+    this.view.refresh();
   }
 
   endGame() {

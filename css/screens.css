@@ -154,3 +154,19 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Add player without a phone */
+.add-player {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+.add-player__summary {
+  color: var(--color-gold);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.add-player__form {
+  margin-top: var(--space-3);
+}

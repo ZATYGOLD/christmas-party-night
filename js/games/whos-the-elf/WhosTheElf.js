@@ -74,13 +74,36 @@ export class WhosTheElf extends Game {
     return PromptCard({ eyebrow: 'Category', text: this.state.category, detail: elfText });
   }
 
-  roleCard() {
-    const secret = this.ctx.secret;
-    if (!secret) return PromptCard({ text: '👀 You joined mid-round. Watch this one!' });
-    const content = secret.role === 'elf'
+  roleContent(secret) {
+    return secret.role === 'elf'
       ? [h('span', { class: 'secret-card__title' }, '🧝 You are the Elf!'), h('span', {}, "You don't know the word. Blend in!")]
       : [h('span', { class: 'eyebrow' }, 'The secret word is'), h('span', { class: 'secret-card__title' }, secret.word)];
-    return SecretCard({ content });
+  }
+
+  roleCard() {
+    const secret = this.ctx.secret;
+    if (!secret) return PromptCard({ text: "👀 You joined mid-round. You'll be dealt in next round!" });
+    return SecretCard({ content: this.roleContent(secret) });
+  }
+
+  // On the host's phone: a card to pass to each player without a phone.
+  phoneFreeCards() {
+    const { ctx } = this;
+    if (!ctx.isHost) return [];
+    return this.participants
+      .filter((player) => player.phoneFree && ctx.hostSecret(player.id))
+      .map((player) => SecretCard({
+        content: this.roleContent(ctx.hostSecret(player.id)),
+        hint: `${player.avatar} ${player.name}'s card. Hand them the phone, then tap.`,
+      }));
+  }
+
+  phoneFreeParticipants() {
+    return this.participants.filter((player) => player.phoneFree);
+  }
+
+  readyIds() {
+    return this.ctx.withPhones(this.onlineParticipants());
   }
 
   render(view) {
@@ -99,10 +122,11 @@ export class WhosTheElf extends Game {
     return [
       this.categoryCard(),
       this.roleCard(),
+      this.phoneFreeCards(),
       view.slot(() => this.isParticipant && (ctx.myInput('ready')
         ? h('p', { class: 'muted center' }, 'Waiting for everyone to check their card…')
         : Button({ label: "👍 Got it, I'm ready", onClick: () => ctx.submit('ready', true) }))),
-      view.slot(() => WaitingStatus({ done: this.countDone('ready'), total: this.onlineParticipants().length, verb: 'ready' })),
+      view.slot(() => WaitingStatus({ done: this.countDone('ready', this.readyIds()), total: this.readyIds().length, verb: 'ready' })),
       view.slot(() => ctx.isHost && HostControls({
         actions: [{ label: 'Start clues now', variant: 'secondary', onClick: () => this.goTo('clues') }],
       })),
@@ -122,6 +146,7 @@ export class WhosTheElf extends Game {
       PlayerOrder({ players: this.participants }),
       this.categoryCard(),
       this.roleCard(),
+      this.phoneFreeCards(),
       view.slot(() => ctx.isHost && HostControls({
         actions: [{ label: "Everyone's done → Vote", onClick: () => this.goTo('vote') }],
       })),
@@ -145,8 +170,25 @@ export class WhosTheElf extends Game {
       view.slot(() => (this.isParticipant
         ? VotePanel({ options: DUEL_OPTIONS, selectedId: ctx.myInput('vote'), onVote: (id) => ctx.submit('vote', id) })
         : h('p', { class: 'muted center' }, 'Players are voting…'))),
+      view.slot(() => this.proxyVotes((player) => DUEL_OPTIONS, (player) => {
+        const other = ctx.player(this.opponent(player.id));
+        return other && `Is ${other.name} the Elf?`;
+      })),
       view.slot(() => WaitingStatus({ done: this.countDone('vote'), total: this.onlineParticipants().length, verb: 'voted' })),
     ];
+  }
+
+  proxyVotes(optionsFor, statusFor = () => null) {
+    const { ctx } = this;
+    return this.proxyPanel((player) => ({
+      status: statusFor(player),
+      control: VotePanel({
+        compact: true,
+        options: optionsFor(player),
+        selectedId: ctx.inputs('vote')[player.id],
+        onVote: (id) => ctx.submitFor(player.id, 'vote', id),
+      }),
+    }), this.phoneFreeParticipants());
   }
 
   renderGroupVote(view) {
@@ -160,6 +202,7 @@ export class WhosTheElf extends Game {
           onVote: (id) => ctx.submit('vote', id),
         })
         : h('p', { class: 'muted center' }, 'Players are voting…'))),
+      view.slot(() => this.proxyVotes((player) => playerOptions(this.participants.filter((other) => other.id !== player.id)))),
       view.slot(() => WaitingStatus({ done: this.countDone('vote'), total: this.onlineParticipants().length, verb: 'voted' })),
       view.slot(() => ctx.isHost && HostControls({
         actions: [{ label: 'Reveal votes now', variant: 'secondary', onClick: () => this.resolveVote() }],
@@ -191,6 +234,15 @@ export class WhosTheElf extends Game {
         },
       }),
       !isCaught && h('p', { class: 'muted center' }, 'Waiting for the Elf to guess…'),
+      ctx.isHost && caught.filter((player) => player.phoneFree).map((player) => AnswerInput({
+        placeholder: `Type ${player.name}'s guess`,
+        buttonLabel: 'Guess',
+        onSubmit: async (text) => {
+          if (ctx.inputs('guess')[player.id]) return `${player.name} already guessed!`;
+          await ctx.submitFor(player.id, 'guess', text);
+          return 'Locked in! 🤞';
+        },
+      })),
     ];
   }
 
@@ -216,9 +268,9 @@ export class WhosTheElf extends Game {
     return this.ctx.onlineIds(this.state.order);
   }
 
-  countDone(key) {
+  countDone(key, ids = this.onlineParticipants()) {
     const done = Object.keys(this.ctx.inputs(key));
-    return this.onlineParticipants().filter((id) => done.includes(id)).length;
+    return ids.filter((id) => done.includes(id)).length;
   }
 
   allDone(key, ids = this.onlineParticipants()) {
@@ -227,7 +279,7 @@ export class WhosTheElf extends Game {
   }
 
   hostUpdate() {
-    if (this.phase === 'roles' && this.allDone('ready')) this.goTo('clues');
+    if (this.phase === 'roles' && this.allDone('ready', this.readyIds())) this.goTo('clues');
     if (this.phase === 'vote' && this.allDone('vote')) this.resolveVote();
     if (this.phase === 'guess') {
       const caught = this.ctx.onlineIds(this.state.caught);

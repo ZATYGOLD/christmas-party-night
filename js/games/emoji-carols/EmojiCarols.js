@@ -6,6 +6,7 @@ import { sample } from '../../core/random.js';
 import { award, penalize } from '../../core/scoring.js';
 import { isMatch } from '../../core/text.js';
 import { AnswerInput } from '../../components/AnswerInput.js';
+import { Button } from '../../components/Button.js';
 import { Countdown } from '../../components/Countdown.js';
 import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
@@ -74,6 +75,16 @@ export class EmojiCarols extends Game {
       Countdown({ endsAt: this.state.endsAt, duration: ANSWER_SECONDS }),
       input,
       solved,
+      view.slot(() => this.proxyPanel((player) => (ctx.inputs(this.answerKey)[player.id]
+        ? { status: 'got it ✅' }
+        : {
+          control: Button({
+            label: `✅ ${player.name} said it`,
+            variant: 'secondary',
+            size: 'small',
+            onClick: () => ctx.submitFor(player.id, this.answerKey, { at: serverNow() }),
+          }),
+        }), undefined, 'Tap when they shout the right answer.')),
       view.slot(() => WaitingStatus({
         done: Object.keys(ctx.inputs(this.answerKey)).length,
         total: ctx.onlinePlayers.length,
@@ -106,15 +117,18 @@ export class EmojiCarols extends Game {
       const target = ctx.player(gift.to);
       return PromptCard({ text: `🎁 ${giver?.name} gave ${GIFT_SIPS} sips to ${target?.avatar} ${target?.name}!` });
     }
-    if (giverId !== ctx.meId) {
+    if (!ctx.canActFor(giverId)) {
       return h('p', { class: 'muted center' }, `${giver?.avatar} ${giver?.name} is choosing who gets ${GIFT_SIPS} sips…`);
     }
+    const title = giverId === ctx.meId
+      ? `🎁 Fastest! Give ${GIFT_SIPS} sips to…`
+      : `🎁 ${giver?.name} was fastest! Ask who gets ${GIFT_SIPS} sips…`;
     return h('section', { class: 'card stack' },
-      h('h2', { class: 'card__title' }, `🎁 Fastest! Give ${GIFT_SIPS} sips to…`),
+      h('h2', { class: 'card__title' }, title),
       VotePanel({
-        options: playerOptions(ctx.onlinePlayers.filter((player) => player.id !== ctx.meId)),
-        selectedId: ctx.myInput('gift'),
-        onVote: (id) => ctx.submit('gift', id),
+        options: playerOptions(ctx.onlinePlayers.filter((player) => player.id !== giverId)),
+        selectedId: ctx.inputs('gift')[giverId],
+        onVote: (id) => ctx.submitFor(giverId, 'gift', id),
       }),
     );
   }

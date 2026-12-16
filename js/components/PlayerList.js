@@ -8,8 +8,9 @@ export function PlayerList({ players, hostId, meId, onRemove }) {
       h('span', { class: 'player__avatar' }, player.avatar),
       h('span', { class: 'player__name' }, player.name, isMe && h('span', { class: 'player__you' }, ' (you)')),
       player.id === hostId && h('span', { class: 'badge badge--gold' }, '👑 Host'),
+      player.phoneFree && h('span', { class: 'badge', title: 'Plays without a phone' }, '📵'),
       h('span', { class: 'badge' }, formatPoints(player.score)),
-      h('span', { class: 'status-dot', title: player.online ? 'Online' : 'Offline' }),
+      !player.phoneFree && h('span', { class: 'status-dot', title: player.online ? 'Online' : 'Offline' }),
       onRemove && !isMe && h('button', {
         type: 'button',
         class: 'player__remove',

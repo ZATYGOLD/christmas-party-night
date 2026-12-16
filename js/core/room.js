@@ -143,6 +143,19 @@ export class RoomConnection {
     return push(roomRef(this.code, path), value);
   }
 
+  async addPhoneFreePlayer({ name, avatar }) {
+    if (listPlayers(this.room).length >= MAX_PLAYERS) throw new RoomError('This party is full.');
+    const id = `guest-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    await set(roomRef(this.code, `players/${id}`), {
+      name,
+      avatar,
+      online: true,
+      phoneFree: true,
+      joinedAt: Date.now(),
+      score: 0,
+    });
+  }
+
   removePlayer(playerId) {
     return remove(roomRef(this.code, `players/${playerId}`));
   }

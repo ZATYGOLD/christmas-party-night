@@ -12,6 +12,7 @@ import { DrawPad, DrawViewer } from '../../components/Drawing.js';
 import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PromptCard } from '../../components/PromptCard.js';
+import { SecretCard } from '../../components/SecretCard.js';
 import { VotePanel } from '../../components/VotePanel.js';
 import { WaitingStatus } from '../../components/WaitingStatus.js';
 import { Wheel } from '../../components/Wheel.js';
@@ -24,6 +25,7 @@ const CATEGORIES = {
   act: { label: '🎭', color: '#2f7a4b', verb: 'act out', instruction: 'Act it out! No talking or sounds.' },
   do: { label: '🏃', color: '#b8862a', verb: 'do', instruction: 'Complete the challenge before time runs out!' },
 };
+const PAPER_INSTRUCTION = 'Draw it on paper! No letters or numbers.';
 const WHEEL_SEGMENTS = Object.entries(CATEGORIES).map(([id, { label, color }]) => ({ id, label, color }));
 const JUDGE_OPTIONS = [
   { id: 'pass', avatar: '✅', name: 'Pass' },
@@ -32,12 +34,12 @@ const JUDGE_OPTIONS = [
 
 export class DrawActDo extends Game {
   static async setup(ctx) {
-    return { game: { phase: 'spin', order: shuffle(ctx.onlinePlayers).map((player) => player.id) } };
+    const order = shuffle(ctx.onlinePlayers).map((player) => player.id);
+    return { game: { phase: 'spin', order, performerId: order[0] } };
   }
 
   get performerId() {
-    const { order } = this.state;
-    return order[this.round % order.length];
+    return this.state.performerId;
   }
 
   get performer() {
@@ -48,8 +50,25 @@ export class DrawActDo extends Game {
     return this.ctx.meId === this.performerId;
   }
 
+  // True on the performer's phone, or on the host's phone when the performer has no phone.
+  get controlsPerformer() {
+    return this.ctx.canActFor(this.performerId);
+  }
+
+  get performerIsPhoneFree() {
+    return this.ctx.isPhoneFree(this.performerId);
+  }
+
   get category() {
     return CATEGORIES[this.state.category];
+  }
+
+  get instruction() {
+    return this.state.category === 'draw' && this.performerIsPhoneFree ? PAPER_INSTRUCTION : this.category.instruction;
+  }
+
+  get prompt() {
+    return this.state.challenge ?? this.ctx.hostSecret(this.performerId)?.prompt ?? this.ctx.secret?.prompt;
   }
 
   get guessKey() {
@@ -60,9 +79,22 @@ export class DrawActDo extends Game {
     return this.ctx.onlinePlayers.filter((player) => player.id !== this.performerId);
   }
 
+  performerName() {
+    return this.performer?.name ?? 'Someone';
+  }
+
   performerCard(eyebrow) {
     const { avatar, name } = this.performer ?? { avatar: '❔', name: 'Someone' };
     return PromptCard({ eyebrow, text: `${avatar} ${name}` });
+  }
+
+  // Pass-the-phone card so a performer without a phone can see their secret prompt.
+  phoneFreePromptCard() {
+    if (!this.ctx.isHost || !this.performerIsPhoneFree || this.state.category === 'do') return null;
+    return SecretCard({
+      content: [h('span', { class: 'eyebrow' }, `${this.category.label} ${this.instruction}`), h('span', { class: 'secret-card__title' }, this.prompt)],
+      hint: `${this.performer?.avatar} ${this.performerName()}'s prompt. Hand them the phone, then tap.`,
+    });
   }
 
   render(view) {
@@ -78,31 +110,32 @@ export class DrawActDo extends Game {
 
   renderSpin(view) {
     return [
-      this.performerCard("It's your turn,"),
+      this.performerCard(this.isPerformer ? "It's your turn," : 'Next up:'),
       Wheel({ segments: WHEEL_SEGMENTS }),
-      view.slot(() => (this.isPerformer
-        ? Button({ label: '🎡 Spin the wheel!', onClick: () => this.ctx.submit('spin', true) })
-        : h('p', { class: 'muted center' }, `Waiting for ${this.performer?.name} to spin…`))),
+      view.slot(() => (this.controlsPerformer
+        ? Button({
+          label: this.isPerformer ? '🎡 Spin the wheel!' : `🎡 Spin for ${this.performerName()}`,
+          onClick: () => this.ctx.submitFor(this.performerId, 'spin', true),
+        })
+        : h('p', { class: 'muted center' }, `Waiting for ${this.performerName()} to spin…`))),
     ];
   }
 
   renderReady(view) {
-    const { ctx } = this;
-    const category = this.category;
-    const prompt = this.state.challenge ?? ctx.secret?.prompt;
     const showPrompt = this.state.category === 'do' || this.isPerformer;
 
     return [
       Wheel({ segments: WHEEL_SEGMENTS, resultId: this.state.category }),
       h('div', { class: 'reveal-later stack' },
         PromptCard({
-          eyebrow: `${category.label} ${this.performer?.name} will ${category.verb}…`,
-          text: showPrompt ? prompt : '🤫 Top secret',
-          detail: category.instruction,
+          eyebrow: `${this.category.label} ${this.performerName()} will ${this.category.verb}…`,
+          text: showPrompt ? this.prompt : '🤫 Top secret',
+          detail: this.instruction,
           size: 'large',
         }),
-        view.slot(() => (this.isPerformer
-          ? Button({ label: '▶ Start the timer', onClick: () => ctx.submit('start', true) })
+        this.phoneFreePromptCard(),
+        view.slot(() => (this.controlsPerformer
+          ? Button({ label: '▶ Start the timer', onClick: () => this.ctx.submitFor(this.performerId, 'start', true) })
           : h('p', { class: 'muted center' }, 'Get ready! The timer starts when they tap Start.'))),
       ),
     ];
@@ -114,13 +147,16 @@ export class DrawActDo extends Game {
     const parts = [Countdown({ endsAt: this.state.endsAt, duration: PERFORM_SECONDS })];
 
     if (type === 'do') {
-      parts.push(PromptCard({ eyebrow: `${this.performer?.name}'s challenge`, text: this.state.challenge, size: 'large' }));
-      parts.push(view.slot(() => this.isPerformer && Button({ label: '✋ Done!', onClick: () => ctx.submit('done', true) })));
+      parts.push(PromptCard({ eyebrow: `${this.performerName()}'s challenge`, text: this.state.challenge, size: 'large' }));
+      parts.push(view.slot(() => this.controlsPerformer && Button({
+        label: '✋ Done!',
+        onClick: () => ctx.submitFor(this.performerId, 'done', true),
+      })));
       return parts;
     }
 
     if (this.isPerformer) {
-      parts.push(PromptCard({ eyebrow: `You ${this.category.verb}`, text: ctx.secret?.prompt, detail: this.category.instruction }));
+      parts.push(PromptCard({ eyebrow: `You ${this.category.verb}`, text: this.prompt, detail: this.instruction }));
       if (type === 'draw') {
         parts.push(DrawPad({
           onStroke: (stroke) => { ctx.push('drawing/strokes', stroke); ctx.set('drawing/live', null); },
@@ -130,7 +166,10 @@ export class DrawActDo extends Game {
       }
     } else {
       parts.push(this.performerCard(type === 'draw' ? 'Guess the drawing by' : 'Guess what is being acted by'));
-      if (type === 'draw') {
+      parts.push(this.phoneFreePromptCard());
+      if (type === 'draw' && this.performerIsPhoneFree) {
+        parts.push(PromptCard({ text: '🖍️ Drawing on paper. Watch closely!' }));
+      } else if (type === 'draw') {
         const viewer = DrawViewer();
         view.effect(() => viewer.update(ctx.room?.drawing));
         parts.push(viewer.el);
@@ -145,6 +184,14 @@ export class DrawActDo extends Game {
       }));
     }
 
+    parts.push(view.slot(() => this.proxyPanel((player) => ({
+      control: Button({
+        label: `✅ ${player.name} guessed it`,
+        variant: 'secondary',
+        size: 'small',
+        onClick: () => ctx.pushInputFor(player.id, this.guessKey, { text: 'Said it out loud', confirmed: true }),
+      }),
+    }), this.audience.filter((player) => player.phoneFree), 'Tap when they shout the right answer.')));
     parts.push(view.slot(() => this.renderFeed()));
     return parts;
   }
@@ -165,10 +212,18 @@ export class DrawActDo extends Game {
   renderJudge(view) {
     const { ctx } = this;
     return [
-      PromptCard({ eyebrow: `Did ${this.performer?.name} complete it?`, text: this.state.challenge }),
+      PromptCard({ eyebrow: `Did ${this.performerName()} complete it?`, text: this.state.challenge }),
       view.slot(() => (this.isPerformer
         ? h('p', { class: 'muted center' }, 'Everyone else is judging you… 😬')
         : VotePanel({ options: JUDGE_OPTIONS, selectedId: ctx.myInput('judge'), onVote: (id) => ctx.submit('judge', id) }))),
+      view.slot(() => this.proxyPanel((player) => ({
+        control: VotePanel({
+          compact: true,
+          options: JUDGE_OPTIONS,
+          selectedId: ctx.inputs('judge')[player.id],
+          onVote: (id) => ctx.submitFor(player.id, 'judge', id),
+        }),
+      }), this.audience.filter((player) => player.phoneFree))),
       view.slot(() => WaitingStatus({
         done: Object.keys(ctx.inputs('judge')).length,
         total: this.audience.length,
@@ -190,6 +245,7 @@ export class DrawActDo extends Game {
 
   hostUpdate() {
     const { ctx } = this;
+    if (this.addLateJoiners()) return;
     const performerInput = (key) => ctx.inputs(key)[this.performerId];
 
     if (this.phase === 'spin' && performerInput('spin')) this.spin();
@@ -209,6 +265,14 @@ export class DrawActDo extends Game {
       const judged = Object.keys(ctx.inputs('judge'));
       if (judged.length && this.audience.every((player) => judged.includes(player.id))) this.judge();
     }
+  }
+
+  addLateJoiners() {
+    const { order } = this.state;
+    const newcomers = this.ctx.onlinePlayers.filter((player) => !order.includes(player.id)).map((player) => player.id);
+    if (!newcomers.length) return false;
+    this.transition(() => ({ game: { order: [...order, ...newcomers], step: this.nextStep() } }));
+    return true;
   }
 
   spin() {
@@ -240,7 +304,8 @@ export class DrawActDo extends Game {
     this.transition(() => {
       const handled = this.state.handled ?? {};
       const answer = this.ctx.hostSecret(ANSWER_KEY);
-      const correct = guess.playerId !== this.performerId && answer && isMatch(guess.text, [answer.text, ...answer.aliases]);
+      const isOwnGuess = guess.playerId === this.performerId;
+      const correct = !isOwnGuess && answer && (guess.confirmed || isMatch(guess.text, [answer.text, ...answer.aliases]));
       const patch = { handled: { ...handled, [guess.id]: correct ? 'correct' : 'wrong' }, step: this.nextStep() };
       if (!correct) return { game: patch };
 
@@ -273,18 +338,34 @@ export class DrawActDo extends Game {
     });
   }
 
+  nextPerformer() {
+    const { order } = this.state;
+    const online = new Set(this.ctx.onlineIds(order));
+    const start = order.indexOf(this.performerId);
+    for (let offset = 1; offset <= order.length; offset += 1) {
+      const id = order[(start + offset) % order.length];
+      if (online.has(id)) return id;
+    }
+    return this.performerId;
+  }
+
   nextTurn() {
-    this.transition(() => {
-      const order = this.state.order;
-      const online = new Set(this.ctx.onlineIds(order));
-      let round = this.round + 1;
-      while (!online.has(order[round % order.length]) && round < this.round + order.length) round += 1;
-      return {
-        game: { phase: 'spin', round, category: null, challenge: null, handled: null, headline: null, reveal: null, endsAt: null, outcome: null },
-        secrets: null,
-        clearInputs: true,
-        extra: { drawing: null },
-      };
-    });
+    this.transition(() => ({
+      game: {
+        phase: 'spin',
+        round: this.round + 1,
+        performerId: this.nextPerformer(),
+        category: null,
+        challenge: null,
+        handled: null,
+        headline: null,
+        reveal: null,
+        endsAt: null,
+        outcome: null,
+      },
+      secrets: null,
+      clearInputs: true,
+      extra: { drawing: null },
+    }));
   }
 }

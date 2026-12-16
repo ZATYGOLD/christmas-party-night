@@ -1,24 +1,28 @@
 import { Screen } from '../core/Screen.js';
+import { View } from '../core/View.js';
 import { h } from '../core/dom.js';
-import { listPlayers } from '../core/room.js';
+import { RoomError, listPlayers } from '../core/room.js';
 import { joinUrl, screenUrl } from '../core/urls.js';
 import { MAX_PLAYERS, MIN_PLAYERS } from '../config/constants.js';
 import { GAMES } from '../games/registry.js';
+import { GameError } from '../games/GameContext.js';
+import { ActiveRules } from '../components/ActiveRules.js';
+import { AddPlayerForm } from '../components/AddPlayerForm.js';
 import { Button } from '../components/Button.js';
 import { Card } from '../components/Card.js';
 import { GameCard } from '../components/GameCard.js';
 import { PlayerList } from '../components/PlayerList.js';
 import { QrCode } from '../components/QrCode.js';
 import { Toggle } from '../components/Toggle.js';
-import { ActiveRules } from '../components/ActiveRules.js';
 import { showToast } from '../components/Toast.js';
-import { GameError } from '../games/GameContext.js';
 
 const DRINKING_NOTE = 'Sips, never shots. Any drink counts.';
 
 export class LobbyScreen extends Screen {
   mount() {
     this.showQr = null;
+    this.builtForHost = null;
+    this.view = null;
     this.render(h('p', { class: 'muted center' }, 'Connecting…'));
     this.onCleanup(this.app.connection.subscribe((room) => this.update(room)));
   }
@@ -27,67 +31,86 @@ export class LobbyScreen extends Screen {
     return this.app.connection;
   }
 
-  update(room) {
-    const me = this.connection.me;
-    if (!room || !me) return;
-
-    const isHost = this.connection.isHost;
-    this.showQr ??= isHost;
-
-    this.render(
-      this.renderHeader(room, me),
-      ActiveRules({ rules: this.app.ctx.adventRules }),
-      this.renderInvite(room),
-      this.renderPlayers(room, me, isHost),
-      this.renderHouseRules(room, isHost),
-      this.renderGames(isHost),
-      this.renderFooter(room, isHost),
-    );
+  get room() {
+    return this.connection.room;
   }
 
-  renderHeader(room, me) {
+  update(room) {
+    if (!room || !this.connection.me) return;
+
+    const isHost = this.connection.isHost;
+    if (this.builtForHost !== isHost) {
+      this.builtForHost = isHost;
+      this.showQr ??= isHost;
+      this.view = new View();
+      this.render(this.build(isHost));
+    } else {
+      this.view.refresh();
+    }
+  }
+
+  build(isHost) {
+    const { view } = this;
+    return [
+      view.slot(() => this.renderHeader()),
+      view.slot(() => ActiveRules({ rules: this.app.ctx.adventRules })),
+      view.slot(() => this.renderInvite()),
+      Card({ title: 'Players' },
+        view.slot(() => this.renderPlayers(isHost)),
+        isHost && AddPlayerForm({ onAdd: (player) => this.addPhoneFreePlayer(player) }),
+      ),
+      view.slot(() => this.renderHouseRules(isHost)),
+      this.renderGames(isHost),
+      this.renderFooter(isHost),
+    ];
+  }
+
+  renderHeader() {
+    const { me } = this.connection;
     return h('header', { class: 'lobby-header' },
       h('div', {},
         h('p', { class: 'eyebrow' }, 'Room code'),
-        h('p', { class: 'room-code' }, room.code),
+        h('p', { class: 'room-code' }, this.room.code),
       ),
       h('span', { class: 'lobby-header__me' }, me.avatar, ' ', me.name),
     );
   }
 
-  renderInvite(room) {
+  renderInvite() {
+    const { code } = this.room;
     const toggle = Button({
       label: this.showQr ? 'Hide' : 'Show QR',
       variant: 'ghost',
       size: 'small',
       onClick: () => {
         this.showQr = !this.showQr;
-        this.update(this.connection.room);
+        this.view.refresh();
       },
     });
 
     return Card({ title: 'Invite friends', action: toggle, className: 'invite' },
-      this.showQr && QrCode({ text: joinUrl(room.code) }),
-      this.showQr && h('p', { class: 'muted small invite__link' }, joinUrl(room.code)),
-      !this.showQr && h('p', { class: 'muted small' }, 'Friends can scan the QR code or enter the room code.'),
+      this.showQr && QrCode({ text: joinUrl(code) }),
+      this.showQr && h('p', { class: 'muted small invite__link' }, joinUrl(code)),
+      !this.showQr && h('p', { class: 'muted small' }, 'Friends can scan the QR code or enter the room code. They can join any time, even mid-game.'),
     );
   }
 
-  renderPlayers(room, me, isHost) {
-    const players = listPlayers(room);
-    return Card({ title: `Players (${players.length}/${MAX_PLAYERS})` },
+  renderPlayers(isHost) {
+    const players = listPlayers(this.room);
+    return [
+      h('p', { class: 'muted small' }, `${players.length} of ${MAX_PLAYERS} players`),
       PlayerList({
         players,
-        hostId: room.hostId,
-        meId: me.id,
+        hostId: this.room.hostId,
+        meId: this.connection.playerId,
         onRemove: isHost ? (player) => this.removePlayer(player) : null,
       }),
       players.length < MIN_PLAYERS && h('p', { class: 'muted small' }, `Games need at least ${MIN_PLAYERS} players.`),
-    );
+    ];
   }
 
-  renderHouseRules(room, isHost) {
-    const drinkingMode = Boolean(room.settings?.drinkingMode);
+  renderHouseRules(isHost) {
+    const drinkingMode = Boolean(this.room.settings?.drinkingMode);
 
     if (isHost) {
       return Card({ title: 'House rules' },
@@ -118,7 +141,7 @@ export class LobbyScreen extends Screen {
     );
   }
 
-  renderFooter(room, isHost) {
+  renderFooter(isHost) {
     if (!isHost) {
       return h('div', { class: 'lobby-footer' },
         Button({ label: 'Leave party', variant: 'ghost', onClick: () => this.leave() }),
@@ -130,11 +153,22 @@ export class LobbyScreen extends Screen {
       Button({
         label: '📺 Open TV view',
         variant: 'secondary',
-        onClick: () => window.open(screenUrl(room.code), '_blank', 'noopener'),
+        onClick: () => window.open(screenUrl(this.room.code), '_blank', 'noopener'),
       }),
       h('p', { class: 'muted small center' }, 'Open this on a laptop or smart TV browser to show the QR code and players on a big screen.'),
       Button({ label: 'End party', variant: 'danger', onClick: () => this.endParty() }),
     );
+  }
+
+  async addPhoneFreePlayer(player) {
+    try {
+      await this.connection.addPhoneFreePlayer(player);
+      showToast(`${player.avatar} ${player.name} joined without a phone`);
+      return null;
+    } catch (error) {
+      if (!(error instanceof RoomError)) console.error(error);
+      return error instanceof RoomError ? error.message : 'Could not add the player. Try again.';
+    }
   }
 
   async selectGame(game) {

@@ -1,5 +1,6 @@
 import { scoreDeltas } from '../core/scoring.js';
 import { MIN_PLAYERS } from '../config/constants.js';
+import { ProxyPanel } from '../components/ProxyPanel.js';
 
 export class Game {
   static minPlayers = MIN_PLAYERS;
@@ -60,6 +61,12 @@ export class Game {
       game: { ...game, outcome: { entries, drinkingMode } },
       scores: scoreDeltas(entries, drinkingMode),
     };
+  }
+
+  // Host-only controls for players without phones. rowFor(player) returns { control, status }.
+  proxyPanel(rowFor, players = this.ctx.phoneFreePlayers, hint) {
+    if (!this.ctx.isHost || !players.length) return null;
+    return ProxyPanel({ rows: players.map((player) => ({ player, ...rowFor(player) })), hint });
   }
 
   nextStep() {

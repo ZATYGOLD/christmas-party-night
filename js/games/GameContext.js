@@ -48,6 +48,23 @@ export class GameContext {
     return this.room?.advent?.rules ?? {};
   }
 
+  get phoneFreePlayers() {
+    return this.onlinePlayers.filter((player) => player.phoneFree);
+  }
+
+  isPhoneFree(id) {
+    return Boolean(this.room?.players?.[id]?.phoneFree);
+  }
+
+  withPhones(ids) {
+    return ids.filter((id) => !this.isPhoneFree(id));
+  }
+
+  // The host acts for players without phones.
+  canActFor(id) {
+    return id === this.meId || (this.isHost && this.isPhoneFree(id));
+  }
+
   player(id) {
     return this.players.find((player) => player.id === id) ?? null;
   }
@@ -81,11 +98,19 @@ export class GameContext {
   }
 
   submit(key, value) {
-    return this.connection.set(`inputs/${key}/${this.meId}`, value);
+    return this.submitFor(this.meId, key, value);
+  }
+
+  submitFor(playerId, key, value) {
+    return this.connection.set(`inputs/${key}/${playerId}`, value);
   }
 
   pushInput(key, value) {
-    return this.connection.push(`inputs/${key}`, { ...value, playerId: this.meId, at: serverNow() });
+    return this.pushInputFor(this.meId, key, value);
+  }
+
+  pushInputFor(playerId, key, value) {
+    return this.connection.push(`inputs/${key}`, { ...value, playerId, at: serverNow() });
   }
 
   set(path, value) {

@@ -1,7 +1,7 @@
 import { h, cx } from '../core/dom.js';
 
-export function VotePanel({ options, selectedId, onVote, disabled = false }) {
-  return h('div', { class: 'vote-panel' }, options.map((option) =>
+export function VotePanel({ options, selectedId, onVote, disabled = false, compact = false }) {
+  return h('div', { class: cx('vote-panel', compact && 'vote-panel--compact') }, options.map((option) =>
     h('button', {
       type: 'button',
       class: cx('vote-option', option.id === selectedId && 'is-selected'),
@@ -14,4 +14,4 @@ export function VotePanel({ options, selectedId, onVote, disabled = false }) {
 }
 
 export const playerOptions = (players, meId) =>
-  players.map(({ id, avatar, name }) => ({ id, avatar, name: id === meId ? `${name} (you)` : name }));
+  players.map(({ id, avatar, name }) => ({ id, avatar, name: id === meId ? 'Me' : name }));

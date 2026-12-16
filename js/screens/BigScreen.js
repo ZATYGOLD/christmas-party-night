@@ -2,6 +2,7 @@ import { Screen } from '../core/Screen.js';
 import { h, cx } from '../core/dom.js';
 import { RoomConnection, listPlayers } from '../core/room.js';
 import { joinUrl } from '../core/urls.js';
+import { findGame } from '../games/registry.js';
 import { keepScreenAwake } from '../core/wakeLock.js';
 import { Card } from '../components/Card.js';
 import { QrCode } from '../components/QrCode.js';
@@ -42,10 +43,18 @@ export class BigScreen extends Screen {
           h('li', { class: cx('big-roster__player', !player.online && 'is-offline') },
             h('span', { class: 'big-roster__avatar' }, player.avatar),
             h('span', {}, player.name),
+            player.phoneFree && h('span', { class: 'badge' }, '📵 No phone'),
           ),
         )),
-        h('p', { class: 'muted' }, 'Waiting for the host to pick a game…'),
+        h('p', { class: 'muted' }, this.statusText(room)),
       ),
     ));
+  }
+
+  statusText(room) {
+    const game = room.game && findGame(room.game.id);
+    return game
+      ? `${game.emoji} Playing ${game.title}. Scan the code to jump in!`
+      : 'Waiting for the host to pick a game…';
   }
 }

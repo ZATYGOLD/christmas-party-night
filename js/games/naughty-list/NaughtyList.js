@@ -57,6 +57,14 @@ export class NaughtyList extends Game {
         total: ctx.onlinePlayers.length,
         verb: 'voted',
       })),
+      view.slot(() => this.proxyPanel((player) => ({
+        control: VotePanel({
+          compact: true,
+          options: playerOptions(ctx.onlinePlayers),
+          selectedId: ctx.inputs(this.voteKey)[player.id],
+          onVote: (id) => ctx.submitFor(player.id, this.voteKey, id),
+        }),
+      }))),
       view.slot(() => ctx.isHost && HostControls({
         actions: [{ label: 'Reveal votes now', variant: 'secondary', onClick: () => this.reveal() }],
       })),

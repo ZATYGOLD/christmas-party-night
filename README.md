@@ -18,6 +18,11 @@ Every game works with **2 to 12 players**.
 
 **Drinking Mode** (host toggle in the lobby): penalties become sips instead of lost points. Sips, never shots, and any drink counts.
 
+## Mixed groups
+
+- **Join any time.** Tap **➕ Invite** on any game screen to show the QR code. Newcomers jump straight into Naughty List and Emoji Carols, get added to the smaller Survey Says team and the end of the Draw, Act or Do turn order, and are dealt into the next round of Who's the Elf?.
+- **Players without phones.** In the lobby the host taps **📵 Add a player without a phone**. They get a score and can be voted for. During games the host's phone shows a **Players without phones** card: ask them out loud, then tap their vote or answer for them. For secret cards (Who's the Elf?, Draw, Act or Do prompts) the host passes their phone over. Phone-free performers draw on paper.
+
 ## Setup
 
 ### 1. Create the Firebase database (free)

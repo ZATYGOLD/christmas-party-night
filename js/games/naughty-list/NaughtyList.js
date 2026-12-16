@@ -9,6 +9,7 @@ import { WaitingStatus } from '../../components/WaitingStatus.js';
 import { HostControls } from '../../components/HostControls.js';
 import { TallyList } from '../../components/TallyList.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
+import { PlayerStatus } from '../../components/PlayerStatus.js';
 
 const ROUNDS = 8;
 const MAX_PENALTY = 3;
@@ -41,6 +42,18 @@ export class NaughtyList extends Game {
 
   render(view) {
     return this.phase === 'vote' ? this.renderVote(view) : this.renderReveal(view);
+  }
+
+  renderScreen(view) {
+    if (this.phase !== 'vote') return this.renderReveal(view);
+    return [
+      this.promptCard(),
+      view.slot(() => PlayerStatus({
+        players: this.ctx.onlinePlayers,
+        doneIds: Object.keys(this.ctx.inputs(this.voteKey)),
+        label: 'Vote on your phones!',
+      })),
+    ];
   }
 
   renderVote(view) {

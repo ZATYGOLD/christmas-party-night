@@ -12,6 +12,7 @@ import { Countdown } from '../../components/Countdown.js';
 import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerOrder } from '../../components/PlayerOrder.js';
+import { PlayerStatus } from '../../components/PlayerStatus.js';
 import { PromptCard } from '../../components/PromptCard.js';
 import { SecretCard } from '../../components/SecretCard.js';
 import { TallyList } from '../../components/TallyList.js';
@@ -117,6 +118,49 @@ export class WhosTheElf extends Game {
     return renderers[this.phase]();
   }
 
+  renderScreen(view) {
+    const { ctx } = this;
+    const status = (key, ids, label) => view.slot(() => PlayerStatus({
+      players: ids.map((id) => ctx.player(id)).filter(Boolean),
+      doneIds: Object.keys(ctx.inputs(key)),
+      label,
+    }));
+
+    if (this.phase === 'roles') {
+      return [
+        this.categoryCard(),
+        PromptCard({ text: '🎁 Check your secret card on your phone!', detail: 'Players without phones: the host will pass you theirs.' }),
+        status('ready', this.readyIds(), 'Ready'),
+      ];
+    }
+    if (this.phase === 'clues') return this.renderCluesBoard();
+    if (this.phase === 'vote') {
+      return [
+        PromptCard({
+          eyebrow: 'Vote on your phones',
+          text: this.state.duel ? 'Is there an Elf?' : 'Who is the Elf?',
+          size: 'large',
+        }),
+        status('vote', this.onlineParticipants(), 'Voted'),
+      ];
+    }
+    return this.render(view);
+  }
+
+  cluesPrompt() {
+    return PromptCard({
+      eyebrow: 'Clue time',
+      text: this.state.duel
+        ? 'Take turns saying ONE word that hints at the secret word. Go around twice.'
+        : 'Going in order, say ONE word out loud that hints at the secret word.',
+      detail: 'Too obvious and the Elf learns the word. Elves: bluff!',
+    });
+  }
+
+  renderCluesBoard() {
+    return [this.cluesPrompt(), this.categoryCard(), PlayerOrder({ players: this.participants })];
+  }
+
   renderRoles(view) {
     const { ctx } = this;
     return [
@@ -136,13 +180,7 @@ export class WhosTheElf extends Game {
   renderClues(view) {
     const { ctx } = this;
     return [
-      PromptCard({
-        eyebrow: 'Clue time',
-        text: this.state.duel
-          ? 'Take turns saying ONE word that hints at the secret word. Go around twice.'
-          : 'Going in order, say ONE word out loud that hints at the secret word.',
-        detail: 'Too obvious and the Elf learns the word. Elves: bluff!',
-      }),
+      this.cluesPrompt(),
       PlayerOrder({ players: this.participants }),
       this.categoryCard(),
       this.roleCard(),

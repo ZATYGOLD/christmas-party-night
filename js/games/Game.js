@@ -39,6 +39,12 @@ export class Game {
     return null;
   }
 
+  // Big-screen version of the current phase. Games override it for phases where the phone
+  // version holds inputs or secrets; read-only phases reuse the phone layout.
+  renderScreen(view) {
+    return this.render(view);
+  }
+
   hostUpdate() {}
 
   // Runs one host write per game step, however often room updates or ticks call it.

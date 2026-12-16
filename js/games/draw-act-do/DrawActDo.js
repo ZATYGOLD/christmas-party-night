@@ -11,6 +11,7 @@ import { Countdown } from '../../components/Countdown.js';
 import { DrawPad, DrawViewer } from '../../components/Drawing.js';
 import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
+import { PlayerStatus } from '../../components/PlayerStatus.js';
 import { PromptCard } from '../../components/PromptCard.js';
 import { SecretCard } from '../../components/SecretCard.js';
 import { VotePanel } from '../../components/VotePanel.js';
@@ -106,6 +107,40 @@ export class DrawActDo extends Game {
       result: () => this.renderResult(view),
     };
     return renderers[this.phase]();
+  }
+
+  renderScreen(view) {
+    const { ctx } = this;
+    if (this.phase === 'perform') {
+      const type = this.state.category;
+      const parts = [Countdown({ endsAt: this.state.endsAt, duration: PERFORM_SECONDS })];
+      if (type === 'do') {
+        parts.push(PromptCard({ eyebrow: `${this.performerName()}'s challenge`, text: this.state.challenge, size: 'large' }));
+        return parts;
+      }
+      parts.push(this.performerCard(type === 'draw' ? 'Guess the drawing by' : 'Guess what is being acted by'));
+      if (type === 'draw' && !this.performerIsPhoneFree) {
+        const viewer = DrawViewer();
+        view.effect(() => viewer.update(ctx.room?.drawing));
+        parts.push(h('div', { class: 'tv-drawing' }, viewer.el));
+      } else {
+        parts.push(PromptCard({ text: type === 'draw' ? '🖍️ Drawing on paper. Watch closely!' : '🎭 Watch closely!' }));
+      }
+      parts.push(PromptCard({ text: 'Type guesses on your phone, or shout them to the host!' }));
+      parts.push(view.slot(() => this.renderFeed()));
+      return parts;
+    }
+    if (this.phase === 'judge') {
+      return [
+        PromptCard({ eyebrow: `Did ${this.performerName()} complete it?`, text: this.state.challenge, size: 'large' }),
+        view.slot(() => PlayerStatus({
+          players: this.audience,
+          doneIds: Object.keys(ctx.inputs('judge')),
+          label: 'Judge on your phones: pass or fail?',
+        })),
+      ];
+    }
+    return this.render(view);
   }
 
   renderSpin(view) {

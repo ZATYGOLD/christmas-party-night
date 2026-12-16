@@ -1,8 +1,7 @@
 import { Screen } from '../core/Screen.js';
-import { View } from '../core/View.js';
 import { h } from '../core/dom.js';
 import { formatPoints } from '../core/scoring.js';
-import { findGame } from '../games/registry.js';
+import { GameStage } from '../games/GameStage.js';
 import { ActiveRules } from '../components/ActiveRules.js';
 import { Button } from '../components/Button.js';
 import { InvitePanel } from '../components/InvitePanel.js';
@@ -12,10 +11,7 @@ const TICK_INTERVAL = 1000;
 export class GameScreen extends Screen {
   mount() {
     this.ctx = this.app.ctx;
-    this.game = null;
-    this.gameSession = null;
-    this.renderKey = null;
-    this.view = null;
+    this.stage = new GameStage(this.ctx);
     this.showInvite = false;
 
     this.onCleanup(this.app.connection.subscribe(() => this.update()));
@@ -24,39 +20,26 @@ export class GameScreen extends Screen {
   }
 
   update() {
-    const state = this.ctx.game;
-    const entry = state && findGame(state.id);
-    if (!entry) return;
+    const result = this.stage.sync();
+    if (!result) return;
 
-    if (this.gameSession !== state.startedAt) {
-      this.gameSession = state.startedAt;
-      this.entry = entry;
-      this.game = new entry.Game(this.ctx);
-      this.renderKey = null;
-    }
-
-    const key = this.game.renderKey();
-    if (key !== this.renderKey) {
-      this.renderKey = key;
-      this.view = new View();
-      this.render(this.view.slot(() => this.renderHeader()), this.game.render(this.view));
+    if (result === 'rebuild') {
+      this.render(this.stage.view.slot(() => this.renderHeader()), this.stage.renderGame());
       window.scrollTo(0, 0);
-    } else {
-      this.view.refresh();
     }
-
-    if (this.ctx.isHost) this.game.hostUpdate();
+    if (this.ctx.isHost) this.stage.game.hostUpdate();
   }
 
   tick() {
-    if (this.ctx.isHost && this.ctx.game && this.game) this.game.hostUpdate();
+    if (this.ctx.isHost && this.ctx.game && this.stage.game) this.stage.game.hostUpdate();
   }
 
   renderHeader() {
     const { me, isHost } = this.ctx;
+    const { entry } = this.stage;
     return h('header', { class: 'game-header' },
       h('div', { class: 'game-header__row' },
-        h('h1', { class: 'game-header__title' }, this.entry.emoji, ' ', this.entry.title),
+        h('h1', { class: 'game-header__title' }, entry.emoji, ' ', entry.title),
         me && h('span', { class: 'game-header__me' }, me.avatar, ' ', formatPoints(me.score)),
       ),
       ActiveRules({ rules: this.ctx.adventRules }),
@@ -70,7 +53,7 @@ export class GameScreen extends Screen {
 
   toggleInvite() {
     this.showInvite = !this.showInvite;
-    this.view.refresh();
+    this.stage.view.refresh();
   }
 
   endGame() {

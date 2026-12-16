@@ -18,6 +18,10 @@ Every game works with **2 to 12 players**.
 
 **Drinking Mode** (host toggle in the lobby): penalties become sips instead of lost points. Sips, never shots, and any drink counts.
 
+## TV view
+
+In the lobby the host taps **📺 Open TV view** (or opens `…/?room=CODE&view=screen` on any laptop or smart TV browser). The TV follows every game live: prompts, emoji puzzles, the Survey Says board, live drawings, who has voted or answered, results, plus the join QR code, house rules and scoreboard in a sidebar. Secret cards and drawing prompts never appear on the TV. It's the best way to include people playing without phones.
+
 ## Mixed groups
 
 - **Join any time.** Tap **➕ Invite** on any game screen to show the QR code. Newcomers jump straight into Naughty List and Emoji Carols, get added to the smaller Survey Says team and the end of the Draw, Act or Do turn order, and are dealt into the next round of Who's the Elf?.
@@ -43,7 +47,7 @@ In this repo, go to **Settings → Pages**, set **Source** to **Deploy from a br
 
 1. The host opens the site and taps **Host a New Party**.
 2. Guests scan the QR code (or open the site and type the 4-letter room code).
-3. Optionally, open **📺 Open TV view** on a laptop or smart TV browser.
+3. Optionally, open **📺 Open TV view** on a laptop or smart TV browser so everyone can follow along.
 4. The host picks games from the lobby.
 
 ## Project structure

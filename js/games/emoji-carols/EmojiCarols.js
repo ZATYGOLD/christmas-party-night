@@ -10,6 +10,7 @@ import { Button } from '../../components/Button.js';
 import { Countdown } from '../../components/Countdown.js';
 import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
+import { PlayerStatus } from '../../components/PlayerStatus.js';
 import { PromptCard } from '../../components/PromptCard.js';
 import { VotePanel, playerOptions } from '../../components/VotePanel.js';
 import { WaitingStatus } from '../../components/WaitingStatus.js';
@@ -48,6 +49,19 @@ export class EmojiCarols extends Game {
 
   render(view) {
     return this.phase === 'question' ? this.renderQuestion(view) : this.renderReveal(view);
+  }
+
+  renderScreen(view) {
+    if (this.phase !== 'question') return this.renderReveal(view);
+    return [
+      this.emojiCard(),
+      Countdown({ endsAt: this.state.endsAt, duration: ANSWER_SECONDS }),
+      view.slot(() => PlayerStatus({
+        players: this.ctx.onlinePlayers,
+        doneIds: Object.keys(this.ctx.inputs(this.answerKey)),
+        label: 'Type the title on your phone, or shout it to the host!',
+      })),
+    ];
   }
 
   renderQuestion(view) {

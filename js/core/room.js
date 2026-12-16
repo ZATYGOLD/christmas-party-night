@@ -1,4 +1,4 @@
-import { db, ref, get, set, update, remove, onValue, onDisconnect, runTransaction } from './firebase.js';
+import { db, ref, get, set, push, update, remove, onValue, onDisconnect, runTransaction } from './firebase.js';
 import { DEFAULT_SETTINGS, MAX_PLAYERS, ROOM_CODE_LENGTH } from '../config/constants.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -33,7 +33,6 @@ function createRoomData(code, hostId) {
     hostId,
     createdAt: Date.now(),
     settings: { ...DEFAULT_SETTINGS },
-    state: { phase: 'lobby', gameId: null },
   };
 }
 
@@ -130,6 +129,18 @@ export class RoomConnection {
 
   updateSettings(patch) {
     return update(roomRef(this.code, 'settings'), patch);
+  }
+
+  write(patch) {
+    return update(roomRef(this.code), patch);
+  }
+
+  set(path, value) {
+    return set(roomRef(this.code, path), value);
+  }
+
+  push(path, value) {
+    return push(roomRef(this.code, path), value);
   }
 
   removePlayer(playerId) {

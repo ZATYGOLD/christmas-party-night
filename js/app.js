@@ -1,22 +1,27 @@
 import { isFirebaseConfigured } from './config/firebase-config.js';
 import { Router } from './core/Router.js';
 import { session } from './core/session.js';
+import { startClock } from './core/clock.js';
 import { setRoomInUrl } from './core/urls.js';
 import { keepScreenAwake } from './core/wakeLock.js';
 import { RoomConnection, createRoom, isMember, isValidCode, joinRoom, normalizeCode } from './core/room.js';
+import { GameContext } from './games/GameContext.js';
 import { SetupScreen } from './screens/SetupScreen.js';
 import { LandingScreen } from './screens/LandingScreen.js';
 import { LobbyScreen } from './screens/LobbyScreen.js';
+import { GameScreen } from './screens/GameScreen.js';
 import { BigScreen } from './screens/BigScreen.js';
 
 class App {
   connection = null;
+  ctx = null;
 
   constructor(root) {
     this.router = new Router(root, this)
       .register('setup', SetupScreen)
       .register('landing', LandingScreen)
       .register('lobby', LobbyScreen)
+      .register('game', GameScreen)
       .register('bigScreen', BigScreen);
   }
 
@@ -27,6 +32,7 @@ class App {
 
   async start() {
     if (!isFirebaseConfigured) return this.router.show('setup');
+    startClock();
 
     const params = new URLSearchParams(location.search);
     const code = normalizeCode(params.get('room') ?? '');
@@ -67,9 +73,17 @@ class App {
   enter(code) {
     session.update({ roomCode: code });
     this.connection = new RoomConnection(code, this.player.id).open();
+    this.ctx = new GameContext(this.connection);
+    this.connection.subscribe((room) => this.route(room));
     setRoomInUrl(code);
     keepScreenAwake();
-    this.router.show('lobby');
+  }
+
+  route(room) {
+    if (!room) return this.exitRoom('The host ended the party.');
+    if (!this.connection.me) return this.exitRoom('You were removed from the party.');
+    const screen = room.game ? 'game' : 'lobby';
+    if (this.router.current !== screen) this.router.show(screen);
   }
 
   async leave() {
@@ -85,6 +99,7 @@ class App {
   exitRoom(message) {
     this.connection?.close();
     this.connection = null;
+    this.ctx = null;
     session.update({ roomCode: null });
     setRoomInUrl(null);
     this.router.show('landing', message ? { notice: { tone: 'info', message } } : {});

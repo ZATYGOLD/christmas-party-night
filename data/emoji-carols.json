@@ -1,0 +1,240 @@
+[
+  {
+    "type": "Song",
+    "emoji": "🦌🔴👃",
+    "answer": "Rudolph the Red-Nosed Reindeer",
+    "aliases": [
+      "Rudolph",
+      "Rudolph the Red Nosed Reindeer",
+      "Rudolf the red nosed reindeer"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "⛄🎩✨",
+    "answer": "Frosty the Snowman",
+    "aliases": [
+      "Frosty"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "🔔🔔🪨",
+    "answer": "Jingle Bell Rock",
+    "aliases": []
+  },
+  {
+    "type": "Song",
+    "emoji": "🔔🔔🔔",
+    "answer": "Jingle Bells",
+    "aliases": []
+  },
+  {
+    "type": "Song",
+    "emoji": "🎅🛷🏙️",
+    "answer": "Santa Claus Is Coming to Town",
+    "aliases": [
+      "Santa Claus is Comin to Town",
+      "Santa is coming to town"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "🤍🎄💭",
+    "answer": "White Christmas",
+    "aliases": [
+      "I'm dreaming of a white Christmas"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "🌙🤫🌟",
+    "answer": "Silent Night",
+    "aliases": []
+  },
+  {
+    "type": "Song",
+    "emoji": "🙏🎄➡️🫵",
+    "answer": "All I Want for Christmas Is You",
+    "aliases": [
+      "All I Want for Christmas"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "⏮️🎄💔",
+    "answer": "Last Christmas",
+    "aliases": []
+  },
+  {
+    "type": "Song",
+    "emoji": "❄️❄️❄️🗣️",
+    "answer": "Let It Snow",
+    "aliases": [
+      "Let It Snow Let It Snow Let It Snow"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "🏠🎄⬅️",
+    "answer": "I'll Be Home for Christmas",
+    "aliases": [
+      "Home for Christmas"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "🥶👶🌬️",
+    "answer": "Baby It's Cold Outside",
+    "aliases": []
+  },
+  {
+    "type": "Song",
+    "emoji": "👩‍🦳🦌🚗💥",
+    "answer": "Grandma Got Run Over by a Reindeer",
+    "aliases": [
+      "Grandma got run over by a reindeer"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "🏠🔝🐾🦌",
+    "answer": "Up on the Housetop",
+    "aliases": []
+  },
+  {
+    "type": "Song",
+    "emoji": "1️⃣2️⃣📅🎄",
+    "answer": "The Twelve Days of Christmas",
+    "aliases": [
+      "12 Days of Christmas",
+      "Twelve Days of Christmas"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "🎄🌲🎶",
+    "answer": "O Christmas Tree",
+    "aliases": [
+      "Oh Christmas Tree",
+      "O Tannenbaum"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "👀👩💋🎅",
+    "answer": "I Saw Mommy Kissing Santa Claus",
+    "aliases": [
+      "I Saw Mummy Kissing Santa Claus"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "🇲🇽😄🎄",
+    "answer": "Feliz Navidad",
+    "aliases": []
+  },
+  {
+    "type": "Song",
+    "emoji": "🎸🔄🎄",
+    "answer": "Rockin' Around the Christmas Tree",
+    "aliases": [
+      "Rocking Around the Christmas Tree",
+      "Rockin Around the Christmas Tree"
+    ]
+  },
+  {
+    "type": "Song",
+    "emoji": "3️⃣👑👑👑⭐",
+    "answer": "We Three Kings",
+    "aliases": []
+  },
+  {
+    "type": "Song",
+    "emoji": "🎅👶💋",
+    "answer": "Santa Baby",
+    "aliases": []
+  },
+  {
+    "type": "Movie",
+    "emoji": "🏠👦🚫👨‍👩‍👧‍👦",
+    "answer": "Home Alone",
+    "aliases": []
+  },
+  {
+    "type": "Movie",
+    "emoji": "🧝‍♂️🍝🍬🗽",
+    "answer": "Elf",
+    "aliases": []
+  },
+  {
+    "type": "Movie",
+    "emoji": "🚂❄️🎅🎫",
+    "answer": "The Polar Express",
+    "aliases": [
+      "Polar Express"
+    ]
+  },
+  {
+    "type": "Movie",
+    "emoji": "💚😠🎄🏔️",
+    "answer": "How the Grinch Stole Christmas",
+    "aliases": [
+      "The Grinch",
+      "Grinch"
+    ]
+  },
+  {
+    "type": "Movie",
+    "emoji": "❤️🔄🇬🇧✈️",
+    "answer": "Love Actually",
+    "aliases": []
+  },
+  {
+    "type": "Movie",
+    "emoji": "🏢🔫🎄💥",
+    "answer": "Die Hard",
+    "aliases": []
+  },
+  {
+    "type": "Movie",
+    "emoji": "👻👻👻💰👴",
+    "answer": "A Christmas Carol",
+    "aliases": [
+      "Christmas Carol",
+      "Scrooge"
+    ]
+  },
+  {
+    "type": "Movie",
+    "emoji": "🎃💀🎄",
+    "answer": "The Nightmare Before Christmas",
+    "aliases": [
+      "Nightmare Before Christmas"
+    ]
+  },
+  {
+    "type": "Movie",
+    "emoji": "🏠🔁🇬🇧🇺🇸",
+    "answer": "The Holiday",
+    "aliases": [
+      "Holiday"
+    ]
+  },
+  {
+    "type": "Movie",
+    "emoji": "🎅🏽🔥📜❗",
+    "answer": "The Santa Clause",
+    "aliases": [
+      "Santa Clause"
+    ]
+  },
+  {
+    "type": "Movie",
+    "emoji": "👼🔔💸🌉",
+    "answer": "It's a Wonderful Life",
+    "aliases": [
+      "Wonderful Life"
+    ]
+  }
+]

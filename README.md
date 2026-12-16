@@ -4,16 +4,17 @@ A phone-based Christmas party game for 5–10 adults. The host creates a room, g
 
 ## Games
 
-| Game | Status |
-| --- | --- |
-| 🎁 Naughty List: vote on who is most likely to… | Planned |
-| 🧝 Who's the Elf?: find the faker who doesn't know the word | Planned |
-| 🎶 Emoji Carols: guess the Christmas song from emojis | Planned |
-| 📋 Survey Says: find the top answers as a team | Planned |
-| 🗓️ Advent Calendar: open a door for a surprise rule | Planned |
-| 🎨 Draw, Act or Do: spin the wheel and perform | Planned |
+| Game | Players | How it works |
+| --- | --- | --- |
+| 🎁 Naughty List | 3+ | Everyone votes on "Who is most likely to…". Most votes drinks 1 per vote (max 3); voting with the crowd earns a point. |
+| 🧝 Who's the Elf? | 3+ | Everyone gets the secret word except the Elf (2 Elves at 8+ players). Say one-word clues, then vote. A caught Elf gets one guess at the word. |
+| 🎶 Emoji Carols | 2+ | Guess the Christmas song or movie from emojis. 3 / 2 / 1 points by speed; misses drink 1; the fastest player gives 2 sips. |
+| 📋 Survey Says | 4+ | Two teams guess the top 5 answers. 3 strikes and the other team can steal the bank. Losers drink 2, plus 1 per strike. |
+| 🗓️ Advent Calendar | 2+ | The host opens doors that hide house rules (they stay on everyone's screen all night), instant challenges and gifts. |
+| 🎨 Draw, Act or Do | 3+ | Spin the wheel: draw on your phone (it appears live on everyone's screen), act it out, or complete a challenge in 60 seconds. |
+| 🏆 Final Scores | | Crowns the **Head Elf** and hands out the **Lump of Coal**. |
 
-**Drinking Mode** (host toggle): penalties become sips instead of lost points. Sips, never shots, and any drink counts.
+**Drinking Mode** (host toggle in the lobby): penalties become sips instead of lost points. Sips, never shots, and any drink counts.
 
 ## Setup
 
@@ -52,8 +53,9 @@ js/
   core/             Firebase, room service, session, router, DOM helpers
   components/       reusable UI functions (Button, Card, PlayerList, QrCode…)
   screens/          one class per screen (Landing, Lobby, BigScreen…)
-  games/            game registry; one module per game
+  games/            Game base class, GameContext, registry, one folder per game
   vendor/           third-party code (qrcode-generator, MIT)
+data/               game content (prompts, words, puzzles, boards); edit freely
 database.rules.json Firebase Realtime Database security rules
 ```
 
@@ -61,5 +63,7 @@ database.rules.json Firebase Realtime Database security rules
 
 - **Components** are functions that take a props object and return a DOM element.
 - **Screens** extend `Screen`, render with `this.render(...)` and register cleanups with `this.onCleanup(...)`.
-- **Room data** lives at `rooms/{CODE}` in Firebase. The host's phone is in charge of game state; other phones send answers and votes.
+- **Room data** lives at `rooms/{CODE}` in Firebase: `players`, `settings`, `game` (public state), `secrets` (per-player hidden info), `inputs` (votes and answers), `advent` and `drawing`.
+- **Games** extend `Game`. The static `setup()` builds the starting state; `render(view)` builds the current phase, using `view.slot()` for parts that update live; `hostUpdate()` runs only on the host's phone and advances the game with `transition()`.
+- **The host's phone runs the game.** Keep it open (the screen is kept awake automatically). Other phones only send votes, answers and drawings.
 - No build step: plain ES modules, served as-is by GitHub Pages.

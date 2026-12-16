@@ -19,6 +19,6 @@ export class Screen {
   }
 
   render(...children) {
-    this.root.replaceChildren(...children.flat().filter(Boolean));
+    this.root.replaceChildren(...children.flat(Infinity).filter(Boolean));
   }
 }

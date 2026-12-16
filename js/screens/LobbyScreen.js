@@ -10,7 +10,9 @@ import { GameCard } from '../components/GameCard.js';
 import { PlayerList } from '../components/PlayerList.js';
 import { QrCode } from '../components/QrCode.js';
 import { Toggle } from '../components/Toggle.js';
+import { ActiveRules } from '../components/ActiveRules.js';
 import { showToast } from '../components/Toast.js';
+import { GameError } from '../games/GameContext.js';
 
 const DRINKING_NOTE = 'Sips, never shots. Any drink counts.';
 
@@ -26,15 +28,15 @@ export class LobbyScreen extends Screen {
   }
 
   update(room) {
-    if (!room) return this.app.exitRoom('The host ended the party.');
     const me = this.connection.me;
-    if (!me) return this.app.exitRoom('You were removed from the party.');
+    if (!room || !me) return;
 
     const isHost = this.connection.isHost;
     this.showQr ??= isHost;
 
     this.render(
       this.renderHeader(room, me),
+      ActiveRules({ rules: this.app.ctx.adventRules }),
       this.renderInvite(room),
       this.renderPlayers(room, me, isHost),
       this.renderHouseRules(room, isHost),
@@ -124,6 +126,7 @@ export class LobbyScreen extends Screen {
     }
 
     return h('div', { class: 'lobby-footer' },
+      Button({ label: '🏆 Show final scores', onClick: () => this.selectGame({ id: 'finale', ready: true }) }),
       Button({
         label: '📺 Open TV view',
         variant: 'secondary',
@@ -134,8 +137,18 @@ export class LobbyScreen extends Screen {
     );
   }
 
-  selectGame(game) {
-    if (!game.ready) showToast(`${game.emoji} ${game.title} is coming soon!`);
+  async selectGame(game) {
+    if (!game.ready) return showToast(`${game.emoji} ${game.title} is coming soon!`);
+    if (this.starting) return;
+    this.starting = true;
+    try {
+      await this.app.ctx.startGame(game.id);
+    } catch (error) {
+      if (!(error instanceof GameError)) console.error(error);
+      showToast(error instanceof GameError ? error.message : 'Could not start the game. Try again.');
+    } finally {
+      this.starting = false;
+    }
   }
 
   removePlayer(player) {

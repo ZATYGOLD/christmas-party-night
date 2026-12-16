@@ -1,0 +1,165 @@
+:root {
+  --color-bg: #0b1d17;
+  --color-bg-glow: #17392b;
+  --color-surface: rgba(255, 255, 255, 0.06);
+  --color-surface-strong: rgba(255, 255, 255, 0.1);
+  --color-border: rgba(255, 255, 255, 0.12);
+  --color-text: #fdf6e3;
+  --color-muted: #a7b9ae;
+  --color-red: #e0453a;
+  --color-red-dark: #b8322a;
+  --color-gold: #f2c14e;
+  --color-green: #4fbf7f;
+
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --font-display: 'Mountains of Christmas', 'Nunito', serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-pill: 999px;
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  --transition: 160ms ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(circle at 50% -10%, var(--color-bg-glow), transparent 60%),
+    var(--color-bg);
+  background-attachment: fixed;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+}
+
+code {
+  background: var(--color-surface-strong);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 0.9em;
+}
+
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 520px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding:
+    max(var(--space-5), env(safe-area-inset-top))
+    var(--space-4)
+    calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.app--wide {
+  max-width: 1280px;
+  padding: var(--space-6);
+}
+
+.snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.45;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 120px 80px, #fff, transparent),
+    radial-gradient(2.5px 2.5px at 200px 160px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 60px 220px, #fff, transparent),
+    radial-gradient(2px 2px at 260px 260px, #fff, transparent);
+  background-size: 300px 300px;
+  animation: snowfall 24s linear infinite;
+}
+
+@keyframes snowfall {
+  to {
+    background-position: 40px 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    animation: none;
+  }
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  color: var(--color-gold);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.eyebrow {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.center {
+  text-align: center;
+}

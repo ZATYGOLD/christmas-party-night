@@ -1,0 +1,19 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$code.matches(/^[A-Z]{4}$/)",
+        "players": {
+          "$playerId": {
+            ".validate": "newData.hasChildren(['name', 'avatar'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+            }
+          }
+        }
+      }
+    }
+  }
+}

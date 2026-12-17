@@ -10,6 +10,7 @@ import { RoomConnection, createRoom, isMember, isValidCode, joinRoom, normalizeC
 import { GameContext } from './games/GameContext.js';
 import { PROMPT_TYPES, cleanNaughtyPrompt, cleanTruth } from './core/prompts.js';
 import { openPromptSheet } from './components/PromptSheet.js';
+import { showNewReactions } from './core/reactions.js';
 import { SetupScreen } from './screens/SetupScreen.js';
 import { LandingScreen } from './screens/LandingScreen.js';
 import { LobbyScreen } from './screens/LobbyScreen.js';
@@ -87,6 +88,7 @@ class App {
   route(room) {
     if (!room) return this.exitRoom('The host ended the party.');
     if (!this.connection.me) return this.exitRoom('You were removed from the party.');
+    showNewReactions(room, (id) => this.ctx.player(id));
     const screen = room.game ? 'game' : 'lobby';
     if (this.router.current !== screen) this.router.show(screen);
   }

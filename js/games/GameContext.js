@@ -139,12 +139,12 @@ export class GameContext {
       replaceGame: { id, step: 0, round: 0, startedAt: serverNow(), ...game },
       secrets,
       clearInputs: true,
-      extra: { drawing: null, ...extra },
+      extra: { drawing: null, reactions: null, ...extra },
     });
   }
 
   endGame() {
-    return this.connection.write({ game: null, secrets: null, inputs: null, drawing: null });
+    return this.connection.write({ game: null, secrets: null, inputs: null, drawing: null, reactions: null });
   }
 
 }

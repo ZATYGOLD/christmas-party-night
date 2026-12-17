@@ -12,6 +12,7 @@ import { Card } from '../components/Card.js';
 import { QrCode } from '../components/QrCode.js';
 import { SoundSwitch } from '../components/SoundSwitch.js';
 import { sound } from '../core/sound.js';
+import { showNewReactions } from '../core/reactions.js';
 
 export class BigScreen extends Screen {
   static layout = 'wide';
@@ -20,6 +21,7 @@ export class BigScreen extends Screen {
     const connection = new RoomConnection(this.props.code).open({ presence: false });
     this.ctx = new GameContext(connection);
     this.stage = new GameStage(this.ctx, { mode: 'screen' });
+    this.onCleanup(() => this.stage.reset());
     this.onCleanup(() => connection.close());
     this.onCleanup(connection.subscribe((room) => this.update(room)));
     keepScreenAwake();
@@ -40,6 +42,7 @@ export class BigScreen extends Screen {
     }
 
     if (room.game) {
+      showNewReactions(room, (id) => this.ctx.player(id));
       if (this.stage.sync() === 'rebuild') this.render(this.renderGame(room));
       return;
     }

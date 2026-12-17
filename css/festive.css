@@ -135,7 +135,9 @@ html.is-tv .garland__bulb {
   .race__scene.is-running .race__deer,
   .race__scene.is-running .race__trees--far,
   .race__scene.is-running .race__trees--near,
-  .race__runner.is-slipping .race__deer {
+  .race__runner.is-slipping .race__deer,
+  .race__runner.is-boosted .race__deer,
+  .boost-button {
     animation: none;
   }
 

@@ -105,6 +105,11 @@ const SOUNDS = {
     sleighBells(0, 12);
   },
   beep: () => tone({ freq: NOTES.G5, duration: 0.18, type: 'square', volume: 0.12 }),
+  boost: () => {
+    tone({ freq: 380, slideTo: 1700, duration: 0.45, type: 'sawtooth', volume: 0.12 });
+    bell(NOTES.E6, 0.35, 0.25);
+    sleighBells(0.3, 8);
+  },
   bugle: () => {
     [['G4', 0, 0.16], ['C5', 0.18, 0.16], ['E5', 0.36, 0.16], ['G5', 0.54, 0.34], ['E5', 0.92, 0.16], ['G5', 1.1, 0.7]]
       .forEach(([note, start, duration]) => brass(NOTES[note], start, duration));

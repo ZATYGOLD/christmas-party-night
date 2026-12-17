@@ -1,9 +1,9 @@
 import { View } from '../core/View.js';
 import { cue } from '../core/fx.js';
 import { serverNow } from '../core/clock.js';
+import { findGame } from './registry.js';
 
 const JUST_STARTED_MS = 5000;
-import { findGame } from './registry.js';
 
 // Keeps one Game instance per started game and decides when a phase needs a full re-render.
 export class GameStage {
@@ -32,6 +32,7 @@ export class GameStage {
     if (this.#session !== state.startedAt) {
       this.#session = state.startedAt;
       this.entry = entry;
+      this.game?.dispose();
       this.game = new entry.Game(this.ctx);
       this.#renderKey = null;
       if (serverNow() - state.startedAt < JUST_STARTED_MS) cue('jingle');
@@ -58,6 +59,7 @@ export class GameStage {
     this.#session = null;
     this.#lastState = null;
     this.#renderKey = null;
+    this.game?.dispose();
     this.game = null;
     this.view = null;
   }

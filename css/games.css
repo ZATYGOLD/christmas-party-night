@@ -1604,3 +1604,142 @@
   font-size: 1.2rem;
   letter-spacing: 0.08em;
 }
+
+/* Boosts */
+.boost-button {
+  --lane: var(--red);
+  width: 100%;
+  min-height: 64px;
+  border: 3px solid var(--gold);
+  border-radius: var(--radius-pill);
+  background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), transparent 40%), var(--lane);
+  color: var(--cream);
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), 0 0 24px color-mix(in srgb, var(--lane) 60%, transparent);
+  cursor: pointer;
+  animation: boost-ready 1.2s ease-in-out infinite;
+}
+
+.boost-button:disabled {
+  animation: none;
+  cursor: default;
+  opacity: 0.6;
+}
+
+.boost-button.is-used {
+  background: var(--pine-light);
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+@keyframes boost-ready {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+.race__runner.is-boosted .race__deer {
+  animation: boosted 0.8s ease-out;
+  filter: drop-shadow(0 0 10px #FFE066);
+}
+
+@keyframes boosted {
+  0% {
+    transform: scaleX(-1) scale(1);
+  }
+  40% {
+    transform: scaleX(-1) scale(1.35) translateY(-6px);
+  }
+}
+
+.race__banner.is-boost {
+  background: linear-gradient(90deg, #FFE066, var(--gold));
+}
+
+/* Live reactions */
+.reaction-bar {
+  position: sticky;
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  z-index: 15;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding: var(--space-2);
+  background: rgba(14, 42, 36, 0.92);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+}
+
+.reaction-bar__button {
+  flex: 1;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.reaction-bar__button.is-sent {
+  animation: reaction-sent 350ms ease;
+}
+
+@keyframes reaction-sent {
+  50% {
+    transform: scale(1.4) translateY(-6px);
+  }
+}
+
+.reaction-float {
+  position: fixed;
+  bottom: 70px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  animation: reaction-rise 2.8s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+
+.reaction-float__emoji {
+  font-size: 2.6rem;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+
+.reaction-float__who {
+  padding: 1px var(--space-2);
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@keyframes reaction-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--sway) * 30px), -55vh) scale(1);
+  }
+}
+
+html.is-tv .reaction-float__emoji {
+  font-size: 5rem;
+}
+
+html.is-tv .reaction-float__who {
+  font-size: 1.1rem;
+}

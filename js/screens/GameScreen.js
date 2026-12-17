@@ -6,6 +6,7 @@ import { ActiveRules } from '../components/ActiveRules.js';
 import { Button } from '../components/Button.js';
 import { InvitePanel } from '../components/InvitePanel.js';
 import { TopBar } from '../components/TopBar.js';
+import { ReactionBar } from '../components/ReactionBar.js';
 
 const TICK_INTERVAL = 1000;
 
@@ -16,6 +17,7 @@ export class GameScreen extends Screen {
     this.showInvite = false;
 
     this.onCleanup(this.app.connection.subscribe(() => this.update()));
+    this.onCleanup(() => this.stage.reset());
     const timer = setInterval(() => this.tick(), TICK_INTERVAL);
     this.onCleanup(() => clearInterval(timer));
   }
@@ -29,6 +31,7 @@ export class GameScreen extends Screen {
         TopBar({ code: this.ctx.room.code, onPrompts: () => this.app.openPrompts() }),
         this.stage.view.slot(() => this.renderHeader()),
         this.stage.renderGame(),
+        ReactionBar({ onReact: (emoji) => this.app.connection.react(emoji) }),
       );
       window.scrollTo(0, 0);
     }

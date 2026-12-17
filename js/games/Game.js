@@ -46,6 +46,9 @@ export class Game {
 
   hostUpdate() {}
 
+  // Stops any timers the game started.
+  dispose() {}
+
   // Sounds to play when the shared game state changes from prev to next.
   soundCues(prev, next) {
     const cues = [];

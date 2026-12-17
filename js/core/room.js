@@ -1,5 +1,6 @@
 import { db, ref, get, set, push, update, remove, onValue, onDisconnect, runTransaction } from './firebase.js';
 import { MAX_PLAYERS, ROOM_CODE_LENGTH } from '../config/constants.js';
+import { serverNow } from './clock.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const MAX_CODE_ATTEMPTS = 8;
@@ -147,6 +148,10 @@ export class RoomConnection {
       phoneFree: true,
       joinedAt: Date.now(),
     });
+  }
+
+  react(emoji) {
+    return push(roomRef(this.code, 'reactions'), { emoji, playerId: this.playerId, at: serverNow() });
   }
 
   addPrompt(type, text) {

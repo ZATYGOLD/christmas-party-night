@@ -5,7 +5,7 @@ import { cue } from '../core/fx.js';
 
 const FRAME_MS = 100;
 const BEEP_FROM_S = 3;
-const SLIP_MS = 700;
+const EFFECT_MS = 800;
 const PUFF_MS = 700;
 const MEDALS = ['🥇', '🥈', '🥉', '4th'];
 
@@ -24,9 +24,9 @@ export function standingsFrom(events, runners, step = events.length) {
 
 export const medalFor = (rank) => MEDALS[rank] ?? `${rank + 1}th`;
 
-// Replays a race that was decided up front, so every screen shows the same race in sync.
-// runners: [{ id, emoji, name, color }]; events: [{ runner, delta, text }], one per stepMs after startAt.
-export function RaceTrack({ runners, events, startAt, stepMs, length }) {
+// A live racetrack. Call update(events) whenever new race events arrive; the countdown runs off startAt.
+// runners: [{ id, emoji, name, color }]; events: [{ runner, delta, text, kind, finish }].
+export function RaceTrack({ runners, startAt, length }) {
   const tokens = new Map();
   const lanes = runners.map((runner, index) => {
     const token = h('span', { class: 'race__runner' },
@@ -60,13 +60,15 @@ export function RaceTrack({ runners, events, startAt, stepMs, length }) {
   );
   const el = h('section', { class: 'race' }, standings, scene, banner);
 
-  const isLive = serverNow() - startAt < 0;
-  let shownStep = -1;
+  const startedLive = serverNow() < startAt;
+  let isStarted = false;
+  let isFinished = false;
   let shownCount = null;
+  let shown = 0;
   let leaderId = null;
   let ambience = null;
 
-  if (isLive && serverNow() < startAt - (BEEP_FROM_S + 0.2) * 1000) sound.play('bugle');
+  if (startedLive && serverNow() < startAt - (BEEP_FROM_S + 0.2) * 1000) sound.play('bugle');
 
   const renderStandings = (ranked) => {
     standings.replaceChildren(...ranked.map((runner, rank) =>
@@ -74,14 +76,37 @@ export function RaceTrack({ runners, events, startAt, stepMs, length }) {
         h('span', { class: 'race__medal' }, medalFor(rank)),
         h('span', {}, runner.name))));
   };
+  renderStandings(runners);
 
-  const puff = (token) => {
-    const trail = h('span', { class: 'race__puff', style: `left: ${token.style.left}` }, '❄');
+  const flashClass = (token, className) => {
+    token.classList.remove(className);
+    void token.offsetWidth;
+    token.classList.add(className);
+    setTimeout(() => token.classList.remove(className), EFFECT_MS);
+  };
+
+  const puff = (token, symbol = '❄') => {
+    const trail = h('span', { class: 'race__puff', style: `left: ${token.style.left}` }, symbol);
     token.parentElement.append(trail);
     setTimeout(() => trail.remove(), PUFF_MS);
   };
 
+  const start = (live) => {
+    if (isStarted) return;
+    isStarted = true;
+    scene.classList.add('is-open', 'is-running');
+    if (live) {
+      countdown.textContent = 'GO!';
+      countdown.className = 'race__countdown is-go';
+      sound.play('go');
+      ambience = sound.raceAmbience();
+    } else {
+      countdown.className = 'race__countdown';
+    }
+  };
+
   const finish = (positions, ranked, live) => {
+    isFinished = true;
     scene.classList.remove('is-running');
     scene.classList.add('is-finished');
     laneById.get(ranked[0].id)?.classList.add('is-winner');
@@ -98,42 +123,31 @@ export function RaceTrack({ runners, events, startAt, stepMs, length }) {
     }
   };
 
-  const render = () => {
-    const elapsed = serverNow() - startAt;
-
-    if (elapsed < 0) {
-      const count = Math.ceil(-elapsed / 1000);
-      if (count !== shownCount && count <= BEEP_FROM_S) {
-        shownCount = count;
-        countdown.textContent = count;
-        countdown.className = 'race__countdown is-counting';
-        void countdown.offsetWidth;
-        countdown.classList.add('is-pop');
-        sound.play('beep');
-      }
-      renderStandings(runners);
-      return;
+  const playEvent = (event) => {
+    const token = tokens.get(event.runner);
+    if (!token) return;
+    if (event.kind === 'boost') {
+      flashClass(token, 'is-boosted');
+      puff(token, '✨');
+      sound.play('boost');
+    } else if (event.kind === 'leap') {
+      flashClass(token, 'is-boosted');
+      puff(token, '💨');
+      sound.play('whoosh');
+    } else if (event.delta < 0) {
+      flashClass(token, 'is-slipping');
+      sound.play('slide');
+    } else {
+      puff(token);
     }
+  };
 
-    const step = Math.min(events.length, Math.floor(elapsed / stepMs) + 1);
-    if (step === shownStep) return;
-    const live = shownStep >= 0 || shownCount !== null;
-    const animate = shownStep >= 0 && step - shownStep === 1;
+  const update = (events = []) => {
+    if (isFinished || events.length === shown) return;
+    const animate = startedLive || shown > 0;
+    start(animate);
 
-    if (shownStep < 0) {
-      scene.classList.add('is-open');
-      if (live && step < events.length) {
-        countdown.textContent = 'GO!';
-        countdown.className = 'race__countdown is-go';
-        sound.play('go');
-        ambience = sound.raceAmbience();
-      } else {
-        countdown.className = 'race__countdown';
-      }
-      if (step < events.length) scene.classList.add('is-running');
-    }
-
-    const { positions, ranked } = standingsFrom(events, runners, step);
+    const { positions, ranked } = standingsFrom(events, runners);
     runners.forEach((runner) => {
       const token = tokens.get(runner.id);
       token.style.transition = animate ? '' : 'none';
@@ -143,26 +157,32 @@ export function RaceTrack({ runners, events, startAt, stepMs, length }) {
     renderStandings(ranked);
     ambience?.setIntensity(positions[ranked[0].id] / length);
 
-    const latest = events[step - 1];
-    if (latest && animate) {
-      const token = tokens.get(latest.runner);
-      if (latest.delta < 0) {
-        token.classList.add('is-slipping');
-        setTimeout(() => token.classList.remove('is-slipping'), SLIP_MS);
-        sound.play('slide');
-      } else {
-        puff(token);
-      }
-      if (leaderId && ranked[0].id !== leaderId && step < events.length) sound.play('pop');
+    const latest = events.at(-1);
+    if (animate) {
+      events.slice(shown).forEach(playEvent);
+      if (leaderId && ranked[0].id !== leaderId && !latest.finish) sound.play('pop');
     }
     leaderId = ranked[0].id;
+    shown = events.length;
 
-    if (latest && step < events.length) {
-      banner.textContent = latest.text;
-      banner.className = cx('race__banner', latest.delta < 0 && 'is-slip');
+    if (latest.finish) return finish(positions, ranked, animate);
+    banner.textContent = latest.text;
+    banner.className = cx('race__banner', latest.delta < 0 && 'is-slip', latest.kind === 'boost' && 'is-boost');
+  };
+
+  const tickCountdown = () => {
+    if (isStarted) return;
+    const remaining = startAt - serverNow();
+    if (remaining <= 0) return start(startedLive);
+    const count = Math.ceil(remaining / 1000);
+    if (count !== shownCount && count <= BEEP_FROM_S) {
+      shownCount = count;
+      countdown.textContent = count;
+      countdown.className = 'race__countdown is-counting';
+      void countdown.offsetWidth;
+      countdown.classList.add('is-pop');
+      sound.play('beep');
     }
-    if (step === events.length) finish(positions, ranked, animate);
-    shownStep = step;
   };
 
   let wasConnected = false;
@@ -173,9 +193,9 @@ export function RaceTrack({ runners, events, startAt, stepMs, length }) {
       ambience?.stop();
       return;
     }
-    render();
+    tickCountdown();
   }, FRAME_MS);
-  render();
+  tickCountdown();
 
-  return el;
+  return { el, update };
 }

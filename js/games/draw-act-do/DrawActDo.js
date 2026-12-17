@@ -1,5 +1,5 @@
 import { Game } from '../Game.js';
-import { h } from '../../core/dom.js';
+import { h, cx } from '../../core/dom.js';
 import { deadline, serverNow } from '../../core/clock.js';
 import { loadData } from '../../core/data.js';
 import { pick, shuffle } from '../../core/random.js';
@@ -16,19 +16,19 @@ import { PromptCard } from '../../components/PromptCard.js';
 import { SecretCard } from '../../components/SecretCard.js';
 import { VotePanel } from '../../components/VotePanel.js';
 import { WaitingStatus } from '../../components/WaitingStatus.js';
-import { Wheel } from '../../components/Wheel.js';
+import { WHEEL_SPIN_MS, Wheel } from '../../components/Wheel.js';
 
 const PERFORM_SECONDS = 60;
-const WHEEL_MS = 3500;
 const FEED_LENGTH = 6;
 const ANSWER_KEY = 'answer';
 const CATEGORIES = {
-  draw: { label: '🎨', color: '#b8322a', verb: 'draw', instruction: 'Draw it! No letters or numbers.' },
-  act: { label: '🎭', color: '#2f7a4b', verb: 'act out', instruction: 'Act it out! No talking or sounds.' },
-  do: { label: '🏃', color: '#b8862a', verb: 'do', instruction: 'Complete the challenge before time runs out!' },
+  draw: { label: '🎨', name: 'Draw', color: '#D7263D', ink: '#FFF6E5', verb: 'draw', instruction: 'Draw it! No letters or numbers.' },
+  act: { label: '🎭', name: 'Act', color: '#2EC4B6', ink: '#0E2A24', verb: 'act out', instruction: 'Act it out! No talking or sounds.' },
+  do: { label: '🏃', name: 'Do', color: '#F2C14E', ink: '#0E2A24', verb: 'do', instruction: 'Complete the challenge before time runs out!' },
 };
 const PAPER_INSTRUCTION = 'Draw it on paper! No letters or numbers.';
-const WHEEL_SEGMENTS = Object.entries(CATEGORIES).map(([id, { label, color }]) => ({ id, label, color }));
+const WHEEL_SEGMENTS = [1, 2].flatMap(() =>
+  Object.entries(CATEGORIES).map(([id, { label, name, color, ink }]) => ({ id, label, sub: name, color, ink })));
 const JUDGE_OPTIONS = [
   { id: 'pass', avatar: '✅', name: 'Pass' },
   { id: 'fail', avatar: '❌', name: 'Fail' },
@@ -144,26 +144,33 @@ export class DrawActDo extends Game {
     return this.render(view);
   }
 
-  renderSpin(view) {
+  spinHub() {
+    const button = h('button', { type: 'button', class: 'wheel__spin' }, 'Spin');
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      button.textContent = '…';
+      this.ctx.submitFor(this.performerId, 'spin', true);
+    });
+    return button;
+  }
+
+  renderSpin() {
     return [
       this.performerCard(this.isPerformer ? "It's your turn," : 'Next up:'),
-      Wheel({ segments: WHEEL_SEGMENTS }),
-      view.slot(() => (this.controlsPerformer
-        ? Button({
-          label: this.isPerformer ? '🎡 Spin the wheel!' : `🎡 Spin for ${this.performerName()}`,
-          onClick: () => this.ctx.submitFor(this.performerId, 'spin', true),
-        })
-        : h('p', { class: 'muted center' }, `Waiting for ${this.performerName()} to spin…`))),
+      Wheel({ segments: WHEEL_SEGMENTS, hub: this.controlsPerformer ? this.spinHub() : null }),
+      h('p', { class: 'muted center' }, this.controlsPerformer
+        ? (this.isPerformer ? 'Tap the middle of the wheel to spin.' : `Tap the middle of the wheel to spin for ${this.performerName()}.`)
+        : `Waiting for ${this.performerName()} to spin…`),
     ];
   }
 
   renderReady(view) {
     const showPrompt = this.state.category === 'do' || this.isPerformer;
-    const animate = serverNow() - (this.state.spunAt ?? 0) < WHEEL_MS;
+    const animate = serverNow() - (this.state.spunAt ?? 0) < WHEEL_SPIN_MS;
 
-    return [
+    return h('div', { class: 'wheel-stage' },
       Wheel({ segments: WHEEL_SEGMENTS, resultId: this.state.category, animate }),
-      h('div', { class: animate ? 'reveal-later stack' : 'stack' },
+      h('div', { class: cx('stack', 'wheel-stage__result', animate && 'after-spin') },
         PromptCard({
           eyebrow: `${this.category.label} ${this.performerName()} will ${this.category.verb}…`,
           text: showPrompt ? this.prompt : '🤫 Top secret',
@@ -175,7 +182,7 @@ export class DrawActDo extends Game {
           ? Button({ label: '▶ Start the timer', onClick: () => this.ctx.submitFor(this.performerId, 'start', true) })
           : h('p', { class: 'muted center' }, 'Get ready! The timer starts when they tap Start.'))),
       ),
-    ];
+    );
   }
 
   renderPerform(view) {

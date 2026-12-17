@@ -2,17 +2,16 @@
 .snow {
   position: fixed;
   inset: 0;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  z-index: 0;
 }
 
 .snowflake {
   position: absolute;
   top: -5vh;
-  color: #fff;
+  color: var(--cream);
   font-size: var(--size);
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
   animation: snowfall linear infinite;
 }
 
@@ -22,82 +21,76 @@
   }
 }
 
-/* Twinkling light garland */
+/* A string of big C9 bulbs across the top */
 .garland {
   position: fixed;
-  top: -6px;
+  top: 0;
   left: 0;
   right: 0;
   z-index: 5;
   display: flex;
   justify-content: space-around;
-  height: 34px;
+  height: 44px;
+  padding: 0 12px;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 60% 18px at 50% 0, transparent 70%, #1c3a2c 71%, #1c3a2c 76%, transparent 77%) 0 0 / 70px 30px repeat-x;
+  background: radial-gradient(ellipse 50% 14px at 50% 0, transparent 82%, #08201A 84%, #08201A 92%, transparent 94%) 0 4px / 80px 26px repeat-x;
 }
 
 .garland__bulb {
-  width: 11px;
-  height: 17px;
-  margin-top: 14px;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-  animation: twinkle 1.6s ease-in-out infinite alternate;
+  --bulb: #FF4D5E;
+  position: relative;
+  width: 13px;
+  height: 22px;
+  margin-top: 16px;
+  background: radial-gradient(circle at 40% 30%, rgba(255, 255, 255, 0.75), transparent 35%), var(--bulb);
+  border-radius: 50% 50% 46% 46% / 38% 38% 62% 62%;
+  box-shadow: 0 6px 16px 2px color-mix(in srgb, var(--bulb) 55%, transparent);
+  transform: rotate(180deg);
+  animation: glow 7s ease-in-out infinite;
 }
 
-.garland__bulb:nth-child(even) {
-  margin-top: 20px;
+.garland__bulb::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  background: #3A4A3F;
+  border-radius: 1px;
+  transform: translateX(-50%);
 }
 
-.garland__bulb--red { --bulb: #ff4d4d; }
-.garland__bulb--gold { --bulb: #ffd54a; }
-.garland__bulb--green { --bulb: #4dff88; }
-.garland__bulb--blue { --bulb: #5cb8ff; }
-
-.garland__bulb {
-  background: var(--bulb);
-  box-shadow: 0 0 10px 2px var(--bulb);
+.garland__bulb:nth-child(odd) {
+  margin-top: 21px;
 }
 
-@keyframes twinkle {
-  from {
-    opacity: 0.35;
-    box-shadow: 0 0 2px 0 var(--bulb);
+.garland__bulb--red { --bulb: #FF4D5E; }
+.garland__bulb--aqua { --bulb: #3FE0D0; }
+.garland__bulb--gold { --bulb: #FFC93C; }
+.garland__bulb--pink { --bulb: #FF7EB6; }
+.garland__bulb--green { --bulb: #5BE37D; }
+
+@keyframes glow {
+  0%,
+  100% {
+    filter: brightness(1);
   }
-  to {
-    opacity: 1;
-    box-shadow: 0 0 14px 4px var(--bulb);
-  }
-}
-
-.app {
-  z-index: 1;
-  padding-top: max(calc(var(--space-6) + 12px), env(safe-area-inset-top));
-}
-
-/* Screen entrance */
-.app.is-entering > *,
-.app.is-entering > .slot > * {
-  animation: rise-in 480ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
-}
-
-.app.is-entering > :nth-child(2),
-.app.is-entering > .slot:nth-child(2) > * { animation-delay: 60ms; }
-.app.is-entering > :nth-child(3),
-.app.is-entering > .slot:nth-child(3) > * { animation-delay: 120ms; }
-.app.is-entering > :nth-child(4),
-.app.is-entering > .slot:nth-child(4) > * { animation-delay: 180ms; }
-.app.is-entering > :nth-child(n + 5),
-.app.is-entering > .slot:nth-child(n + 5) > * { animation-delay: 240ms; }
-
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.97);
+  50% {
+    filter: brightness(0.6);
   }
 }
 
-/* Bursts of emoji */
+html.is-tv .garland {
+  height: 64px;
+}
+
+html.is-tv .garland__bulb {
+  width: 20px;
+  height: 32px;
+}
+
+/* Emoji bursts on big moments */
 .burst {
   position: fixed;
   inset: 0;
@@ -131,142 +124,18 @@
   }
 }
 
-/* Festive accents */
-.title,
-.tv__title {
-  animation: glow 3s ease-in-out infinite alternate;
-}
-
-@keyframes glow {
-  to {
-    text-shadow: 0 0 18px rgba(242, 193, 78, 0.55), 0 2px 0 rgba(0, 0, 0, 0.35);
-  }
-}
-
-.hero__emoji,
-.game-card__emoji,
-.twist-card__emoji,
-.house-rule__emoji {
-  display: inline-block;
-  animation: bob 2.4s ease-in-out infinite;
-}
-
-.game-card:nth-child(2n) .game-card__emoji {
-  animation-delay: -1.2s;
-}
-
-@keyframes bob {
-  50% {
-    transform: translateY(-5px) rotate(-6deg);
-  }
-}
-
-.prompt-card,
-.twist-card,
-.secret-card {
-  position: relative;
-  overflow: hidden;
-}
-
-.prompt-card::before,
-.twist-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 6px;
-  background: repeating-linear-gradient(-45deg, var(--color-red) 0 10px, #fff 10px 20px);
-  opacity: 0.85;
-}
-
-.btn--primary {
-  background-image: repeating-linear-gradient(-45deg, transparent 0 14px, rgba(255, 255, 255, 0.1) 14px 28px);
-  background-size: 40px 40px;
-  animation: candy-stripes 2s linear infinite;
-}
-
-@keyframes candy-stripes {
-  to {
-    background-position: 40px 0;
-  }
-}
-
-.avatar-option.is-selected,
-.vote-option.is-selected {
-  animation: pop 260ms ease;
-}
-
-@keyframes pop {
-  50% {
-    transform: scale(1.12);
-  }
-}
-
-.outcome__row {
-  animation: slide-in 400ms ease both;
-}
-
-.outcome__row:nth-child(2) { animation-delay: 80ms; }
-.outcome__row:nth-child(3) { animation-delay: 160ms; }
-.outcome__row:nth-child(4) { animation-delay: 240ms; }
-.outcome__row:nth-child(n + 5) { animation-delay: 320ms; }
-
-.outcome__row.is-drinking .badge {
-  animation: wobble 1.2s ease-in-out 400ms 2;
-}
-
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateX(-16px);
-  }
-}
-
-@keyframes wobble {
-  25% { transform: rotate(-8deg) scale(1.1); }
-  75% { transform: rotate(8deg) scale(1.1); }
-}
-
-.reel {
-  box-shadow: 0 0 0 0 rgba(242, 193, 78, 0);
-}
-
-.reel.is-landed {
-  animation: landed-glow 1.4s ease-out;
-}
-
-@keyframes landed-glow {
-  0% { box-shadow: 0 0 0 0 rgba(242, 193, 78, 0.8); }
-  100% { box-shadow: 0 0 0 28px rgba(242, 193, 78, 0); }
-}
-
-.survey-answer.is-revealed {
-  box-shadow: 0 0 14px rgba(242, 193, 78, 0.6);
-}
-
-.tv .garland {
-  height: 48px;
-}
-
-html.is-tv .garland__bulb {
-  width: 16px;
-  height: 24px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .garland__bulb,
-  .title,
-  .tv__title,
-  .hero__emoji,
-  .game-card__emoji,
-  .twist-card__emoji,
-  .house-rule__emoji,
-  .btn--primary,
-  .outcome__row,
-  .outcome__row .badge,
-  .app.is-entering > *,
-  .app.is-entering > .slot > * {
+  .ornament,
+  .wheel__bulb,
+  .wheel__spin,
+  .wheel.is-idle .wheel__disc,
+  .after-spin,
+  .twist-card.is-flipping .twist-card__inner {
     animation: none;
+  }
+
+  .wheel__disc {
+    transition: none;
   }
 }

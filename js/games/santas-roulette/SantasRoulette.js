@@ -11,12 +11,11 @@ import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerStatus } from '../../components/PlayerStatus.js';
 import { PromptCard } from '../../components/PromptCard.js';
-import { Reel } from '../../components/Reel.js';
+import { WHEEL_SPIN_MS, Wheel } from '../../components/Wheel.js';
 import { VotePanel, playerOptions } from '../../components/VotePanel.js';
 import { WaitingStatus } from '../../components/WaitingStatus.js';
 
 const DATA = 'santas-roulette';
-const REEL_MS = 2600;
 const INTERACTIVE = ['buddy', 'give', 'challenge', 'truth', 'rule'];
 const JUDGE_OPTIONS = [
   { id: 'pass', avatar: '✅', name: 'Pass' },
@@ -75,45 +74,77 @@ export class SantasRoulette extends Game {
     return this.phase === 'ready' ? this.renderReady(view) : this.renderReveal(view);
   }
 
-  renderReady(view) {
-    return [
-      PromptCard({
-        eyebrow: "Santa's Roulette",
-        text: 'Who will Santa pick?',
-        detail: 'Anyone can spin. Everyone gets picked before anyone gets picked twice.',
-        size: 'large',
-      }),
-      view.slot(() => this.spinButton('🎰 Spin!')),
-    ];
+  wheelSegments(ids) {
+    return ids.map((id) => this.ctx.player(id)).filter(Boolean)
+      .map((player) => ({ id: player.id, label: player.avatar, sub: player.name }));
+  }
+
+  // The centre of the wheel is the Spin button on phones.
+  spinHub() {
+    const { ctx } = this;
+    if (!ctx.me) return h('span', { class: 'wheel__hub-text' }, 'Spin on any phone');
+    const button = h('button', { type: 'button', class: 'wheel__spin' }, 'Spin');
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      button.textContent = '…';
+      ctx.submit(this.key('spin'), true);
+    });
+    return button;
+  }
+
+  renderReady() {
+    return h('div', { class: 'wheel-stage' },
+      Wheel({ segments: this.wheelSegments(this.ctx.onlinePlayers.map((player) => player.id)), hub: this.spinHub() }),
+      h('p', { class: 'muted center wheel-stage__result' }, 'Anyone can spin. Everyone gets picked once before anyone gets picked twice.'),
+    );
   }
 
   renderReveal(view) {
-    const { ctx } = this;
-    const animate = serverNow() - (this.spin.spunAt ?? 0) < REEL_MS;
-    const ruleInput = this.renderRuleInput(view);
+    const animate = serverNow() - (this.spin.spunAt ?? 0) < WHEEL_SPIN_MS;
+    const wheelIds = this.spin.wheelIds ?? this.ctx.onlinePlayers.map((player) => player.id);
 
-    return [
-      Reel({ players: ctx.onlinePlayers, resultId: this.victimId, duration: REEL_MS, animate }),
-      h('div', { class: cx('stack', animate && 'reveal-later') },
-        h('section', { class: 'card stack twist-card' },
-          h('p', { class: 'twist-card__emoji' }, this.twist.emoji),
-          h('h2', { class: 'twist-card__title' }, this.twist.title),
-          h('p', { class: 'twist-card__text' }, this.fillText(this.twist.text)),
-          this.twist.kind === 'coin' && h('p', { class: 'twist-card__coin' },
-            this.spin.coin === 'nice' ? '😇 NICE! Safe this time.' : '😈 NAUGHTY!'),
-        ),
-        ruleInput,
+    return h('div', { class: 'wheel-stage' },
+      Wheel({ segments: this.wheelSegments(wheelIds), resultId: this.victimId, animate }),
+      h('div', { class: cx('stack', 'wheel-stage__result', animate && 'after-spin') },
+        this.renderSpotlight(),
+        this.renderTwistCard(animate),
+        this.renderRuleInput(view),
         view.slot(() => (this.state.resolved ? this.renderResolved() : this.renderAction())),
-        view.slot(() => this.state.resolved && this.spinButton('🎰 Spin again!')),
+        view.slot(() => this.state.resolved && this.spinAgainButton()),
       ),
-    ];
+    );
   }
 
-  spinButton(label) {
+  renderSpotlight() {
+    const victim = this.victim;
+    const second = this.ctx.player(this.spin.secondId);
+    return h('section', { class: 'spotlight' },
+      h('p', { class: 'spotlight__label' }, 'Santa picked'),
+      h('p', { class: 'spotlight__who' },
+        h('span', { class: 'spotlight__avatar' }, victim?.avatar ?? '🎅'),
+        h('span', { class: 'spotlight__name' }, victim?.name ?? 'Someone'),
+      ),
+      second && h('p', { class: 'spotlight__also' }, `…and ${second.avatar} ${second.name}`),
+    );
+  }
+
+  renderTwistCard(animate) {
+    const front = h('div', { class: 'twist-card__face twist-card__front' },
+      h('p', { class: 'twist-card__emoji', 'aria-hidden': 'true' }, this.twist.emoji),
+      h('h2', { class: 'twist-card__title' }, this.twist.title),
+      h('p', { class: 'twist-card__text' }, this.fillText(this.twist.text)),
+      this.twist.kind === 'coin' && h('p', { class: 'twist-card__coin' },
+        this.spin.coin === 'nice' ? '😇 Nice! Safe this time.' : '😈 Naughty! Drink 4.'),
+    );
+    const back = h('div', { class: 'twist-card__face twist-card__back', 'aria-hidden': 'true' }, h('span', {}, '🎁'));
+    return h('div', { class: cx('twist-card', animate && 'is-flipping') }, h('div', { class: 'twist-card__inner' }, front, back));
+  }
+
+  spinAgainButton() {
     const { ctx } = this;
-    if (!ctx.me) return PromptCard({ text: '🎰 Spin on any phone!' });
+    if (!ctx.me) return PromptCard({ text: 'Spin again on any phone' });
     if (ctx.myInput(this.key('spin'))) return h('p', { class: 'muted center' }, 'Spinning…');
-    return Button({ label, onClick: () => ctx.submit(this.key('spin'), true) });
+    return Button({ label: 'Spin again', onClick: () => ctx.submit(this.key('spin'), true) });
   }
 
   renderResolved() {
@@ -219,7 +250,7 @@ export class SantasRoulette extends Game {
   }
 
   soundCues(prev, next) {
-    // The reel plays its own ticks and landing chime.
+    // The wheel plays its own ticks and landing chime.
     return super.soundCues(prev, next).filter((cue) => cue !== 'whoosh');
   }
 
@@ -276,6 +307,7 @@ export class SantasRoulette extends Game {
       }
 
       const spin = {
+        wheelIds: shuffle(onlineIds),
         victimId: first.id,
         secondId,
         twist,

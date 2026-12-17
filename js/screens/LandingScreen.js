@@ -9,6 +9,11 @@ import { Card } from '../components/Card.js';
 import { Field } from '../components/Field.js';
 import { Notice } from '../components/Notice.js';
 
+const Ornament = ({ color, size, drop, delay }) => h('span', {
+  class: 'ornament',
+  style: `--color: ${color}; --size: ${size}px; --drop: ${drop}px; --delay: ${delay}s`,
+}, h('span', { class: 'ornament__cap' }));
+
 export class LandingScreen extends Screen {
   mount() {
     const saved = session.get();
@@ -25,9 +30,13 @@ export class LandingScreen extends Screen {
 
     this.render(
       h('header', { class: 'hero' },
-        h('p', { class: 'hero__emoji', 'aria-hidden': 'true' }, '🎄✨🎁'),
+        h('div', { class: 'hero__ornaments', 'aria-hidden': 'true' },
+          Ornament({ color: 'var(--red)', size: 46, drop: 44, delay: 0 }),
+          Ornament({ color: 'var(--aqua)', size: 62, drop: 26, delay: -1.6 }),
+          Ornament({ color: 'var(--gold)', size: 40, drop: 58, delay: -3.1 }),
+        ),
         h('h1', { class: 'title' }, 'Christmas Party Night'),
-        h('p', { class: 'muted' }, 'Five festive party games. Phones optional.'),
+        h('p', { class: 'muted' }, 'Five party games for a merry night in. Phones optional, sips mandatory.'),
       ),
       Card({ as: 'form', onsubmit: (event) => { event.preventDefault(); this.submit('join'); } },
         Field({ label: 'Your name', control: this.renderNameInput() }),

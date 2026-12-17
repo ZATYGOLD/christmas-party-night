@@ -10,7 +10,7 @@ import { DRINKING_NOTE } from '../config/constants.js';
 import { ActiveRules } from '../components/ActiveRules.js';
 import { Card } from '../components/Card.js';
 import { QrCode } from '../components/QrCode.js';
-import { SoundToggle } from '../components/SoundToggle.js';
+import { SoundSwitch } from '../components/SoundSwitch.js';
 import { sound } from '../core/sound.js';
 
 export class BigScreen extends Screen {
@@ -24,7 +24,7 @@ export class BigScreen extends Screen {
     this.onCleanup(connection.subscribe((room) => this.update(room)));
     keepScreenAwake();
     sound.enableByDefault();
-    this.soundToggle = SoundToggle();
+    this.soundToggle = SoundSwitch();
     this.knownPlayers = null;
     document.documentElement.classList.add('is-tv');
     this.onCleanup(() => document.documentElement.classList.remove('is-tv'));
@@ -44,11 +44,9 @@ export class BigScreen extends Screen {
       return;
     }
 
-    const wasInLobby = this.stage.game === null && this.knownPlayers !== null;
     this.stage.reset();
     this.announceNewPlayers(room);
-    if (wasInLobby) this.renderQuietly(this.renderLobby(room));
-    else this.render(this.renderLobby(room));
+    this.render(this.renderLobby(room));
   }
 
   renderGame(room) {
@@ -57,14 +55,14 @@ export class BigScreen extends Screen {
       h('main', { class: 'tv__main' },
         h('div', { class: 'tv__heading' },
           h('h1', { class: 'tv__title' }, entry.emoji, ' ', entry.title),
-          h('span', { class: 'badge' }, MODES[entry.mode]),
+          h('span', { class: `badge badge--${entry.mode}` }, MODES[entry.mode]),
         ),
         this.stage.renderGame(),
       ),
       h('aside', { class: 'tv__sidebar' },
         h('section', { class: 'card tv__join' },
           QrCode({ text: joinUrl(room.code) }),
-          h('p', { class: 'eyebrow' }, 'Scan to join'),
+          h('p', { class: 'small' }, 'Scan to join, or enter'),
           h('p', { class: 'room-code' }, room.code),
         ),
         this.soundToggle,
@@ -91,7 +89,7 @@ export class BigScreen extends Screen {
       Card({ className: 'big-screen__join' },
         h('h1', { class: 'title' }, 'Christmas Party Night'),
         QrCode({ text: joinUrl(room.code) }),
-        h('p', { class: 'eyebrow' }, 'Scan to join · Room code'),
+        h('p', { class: 'small' }, 'Scan with your phone camera, or go to the site and enter'),
         h('p', { class: 'room-code room-code--xl' }, room.code),
         h('span', { class: 'badge badge--red' }, `🍺 ${DRINKING_NOTE}`),
       ),
@@ -105,7 +103,7 @@ export class BigScreen extends Screen {
             player.phoneFree && h('span', { class: 'badge' }, '📵 No phone'),
           ),
         )),
-        h('p', { class: 'tv-hint' }, '✍️ While you wait: write your own “most likely to…” and truth questions on your phone!'),
+        h('p', { class: 'tv-hint' }, '✍️ While you wait, tap Prompts at the top of your phone and write your own “most likely to…” and truth questions.'),
         h('p', { class: 'muted' }, 'Waiting for the host to pick a game…'),
         this.soundToggle,
       ),

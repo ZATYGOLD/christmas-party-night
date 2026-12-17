@@ -8,6 +8,8 @@ import { setRoomInUrl } from './core/urls.js';
 import { keepScreenAwake } from './core/wakeLock.js';
 import { RoomConnection, createRoom, isMember, isValidCode, joinRoom, normalizeCode } from './core/room.js';
 import { GameContext } from './games/GameContext.js';
+import { PROMPT_TYPES, cleanNaughtyPrompt, cleanTruth } from './core/prompts.js';
+import { openPromptSheet } from './components/PromptSheet.js';
 import { SetupScreen } from './screens/SetupScreen.js';
 import { LandingScreen } from './screens/LandingScreen.js';
 import { LobbyScreen } from './screens/LobbyScreen.js';
@@ -99,6 +101,26 @@ class App {
     this.exitRoom();
   }
 
+  openPrompts() {
+    openPromptSheet({
+      count: Object.keys(this.connection?.room?.prompts ?? {}).length,
+      onAdd: (type, text) => this.addPrompt(type, text),
+    });
+  }
+
+  // Returns an error message, or null when the prompt was added.
+  async addPrompt(type, text) {
+    const cleaned = type === PROMPT_TYPES.naughty ? cleanNaughtyPrompt(text) : cleanTruth(text);
+    if (cleaned.length < 3) return 'Write a bit more!';
+    try {
+      await this.connection.addPrompt(type, cleaned);
+      return null;
+    } catch (error) {
+      console.error(error);
+      return 'Could not add it. Try again.';
+    }
+  }
+
   exitRoom(message) {
     this.connection?.close();
     this.connection = null;
@@ -110,6 +132,6 @@ class App {
 }
 
 const isTv = new URLSearchParams(location.search).get('view') === 'screen';
-startSnow(document.querySelector('.snow'), isTv ? 70 : 28);
-startGarland(document.querySelector('.garland'), isTv ? 40 : 16);
+startSnow(document.querySelector('.snow'), isTv ? 40 : 16);
+startGarland(document.querySelector('.garland'), isTv ? 28 : 11);
 new App(document.getElementById('app')).start();

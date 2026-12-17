@@ -1,72 +1,449 @@
 [
-  { "question": "Name something you hang on a Christmas tree", "answers": [
-    { "text": "Baubles", "points": 38, "aliases": ["ornaments", "balls", "bauble", "ornament"] },
-    { "text": "Lights", "points": 24, "aliases": ["fairy lights", "christmas lights"] },
-    { "text": "Tinsel", "points": 16, "aliases": ["garland"] },
-    { "text": "Candy canes", "points": 12, "aliases": ["candy cane", "candy"] },
-    { "text": "Star", "points": 10, "aliases": ["angel", "topper"] }
-  ] },
-  { "question": "Name something Santa needs on Christmas Eve", "answers": [
-    { "text": "Reindeer", "points": 35, "aliases": ["rudolph", "deer"] },
-    { "text": "Sleigh", "points": 25, "aliases": ["sled"] },
-    { "text": "Presents", "points": 18, "aliases": ["gifts", "toys", "sack", "bag"] },
-    { "text": "Cookies", "points": 12, "aliases": ["milk", "milk and cookies", "biscuits"] },
-    { "text": "Map", "points": 10, "aliases": ["list", "naughty list", "gps"] }
-  ] },
-  { "question": "Name a food people eat at Christmas dinner", "answers": [
-    { "text": "Turkey", "points": 40, "aliases": [] },
-    { "text": "Ham", "points": 20, "aliases": ["gammon"] },
-    { "text": "Potatoes", "points": 16, "aliases": ["mashed potatoes", "roast potatoes", "potato"] },
-    { "text": "Stuffing", "points": 13, "aliases": [] },
-    { "text": "Pudding", "points": 11, "aliases": ["christmas pudding", "pie", "dessert"] }
-  ] },
-  { "question": "Name something people do at a Christmas party", "answers": [
-    { "text": "Drink", "points": 34, "aliases": ["drinking", "get drunk", "booze"] },
-    { "text": "Dance", "points": 22, "aliases": ["dancing"] },
-    { "text": "Eat", "points": 18, "aliases": ["eating", "food"] },
-    { "text": "Sing", "points": 14, "aliases": ["karaoke", "singing", "carols"] },
-    { "text": "Swap gifts", "points": 12, "aliases": ["gifts", "secret santa", "presents", "exchange gifts"] }
-  ] },
-  { "question": "Name a reason someone might be on the naughty list", "answers": [
-    { "text": "Lying", "points": 30, "aliases": ["lie", "lied"] },
-    { "text": "Stealing", "points": 24, "aliases": ["steal", "theft"] },
-    { "text": "Fighting", "points": 18, "aliases": ["hitting", "fight", "bullying"] },
-    { "text": "Being rude", "points": 16, "aliases": ["rude", "swearing", "mean"] },
-    { "text": "Peeking at presents", "points": 12, "aliases": ["peeking", "opening presents early", "snooping"] }
-  ] },
-  { "question": "Name a bad Christmas present", "answers": [
-    { "text": "Socks", "points": 36, "aliases": ["sock"] },
-    { "text": "Coal", "points": 22, "aliases": ["lump of coal"] },
-    { "text": "Ugly sweater", "points": 17, "aliases": ["sweater", "jumper", "clothes"] },
-    { "text": "Fruitcake", "points": 14, "aliases": ["fruit cake"] },
-    { "text": "Gift card", "points": 11, "aliases": ["voucher", "money"] }
-  ] },
-  { "question": "Name something that's cold", "answers": [
-    { "text": "Snow", "points": 35, "aliases": [] },
-    { "text": "Ice", "points": 28, "aliases": ["ice cube", "icicle"] },
-    { "text": "Ice cream", "points": 15, "aliases": [] },
-    { "text": "Fridge", "points": 12, "aliases": ["freezer", "refrigerator"] },
-    { "text": "Beer", "points": 10, "aliases": ["drink", "cold drink"] }
-  ] },
-  { "question": "Name one of Santa's reindeer", "answers": [
-    { "text": "Rudolph", "points": 40, "aliases": ["rudolf"] },
-    { "text": "Dasher", "points": 18, "aliases": [] },
-    { "text": "Dancer", "points": 15, "aliases": [] },
-    { "text": "Prancer", "points": 14, "aliases": [] },
-    { "text": "Comet", "points": 13, "aliases": ["cupid", "blitzen", "vixen", "donner"] }
-  ] },
-  { "question": "Name something you might find in a Christmas stocking", "answers": [
-    { "text": "Chocolate", "points": 32, "aliases": ["candy", "sweets", "chocolate coins"] },
-    { "text": "Orange", "points": 22, "aliases": ["fruit", "tangerine", "clementine"] },
-    { "text": "Toys", "points": 18, "aliases": ["toy"] },
-    { "text": "Socks", "points": 15, "aliases": [] },
-    { "text": "Candy cane", "points": 13, "aliases": ["candy canes"] }
-  ] },
-  { "question": "Name something you do the morning after a Christmas party", "answers": [
-    { "text": "Sleep in", "points": 33, "aliases": ["sleep", "stay in bed"] },
-    { "text": "Drink water", "points": 21, "aliases": ["water", "hydrate"] },
-    { "text": "Take painkillers", "points": 17, "aliases": ["painkillers", "aspirin", "medicine", "panadol"] },
-    { "text": "Eat breakfast", "points": 16, "aliases": ["breakfast", "eat", "fry up", "greasy food"] },
-    { "text": "Regret", "points": 13, "aliases": ["apologise", "apologize", "say sorry", "check phone"] }
-  ] }
+  {
+    "question": "Name something you hang on a Christmas tree",
+    "answers": [
+      {
+        "text": "Baubles",
+        "points": 38,
+        "aliases": [
+          "ornaments",
+          "balls",
+          "bauble",
+          "ornament"
+        ]
+      },
+      {
+        "text": "Lights",
+        "points": 24,
+        "aliases": [
+          "fairy lights",
+          "christmas lights"
+        ]
+      },
+      {
+        "text": "Tinsel",
+        "points": 16,
+        "aliases": [
+          "garland"
+        ]
+      },
+      {
+        "text": "Candy canes",
+        "points": 12,
+        "aliases": [
+          "candy cane",
+          "candy"
+        ]
+      },
+      {
+        "text": "Star",
+        "points": 10,
+        "aliases": [
+          "angel",
+          "topper"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Name something Santa needs on Christmas Eve",
+    "answers": [
+      {
+        "text": "Reindeer",
+        "points": 35,
+        "aliases": [
+          "rudolph",
+          "deer"
+        ]
+      },
+      {
+        "text": "Sleigh",
+        "points": 25,
+        "aliases": [
+          "sled"
+        ]
+      },
+      {
+        "text": "Presents",
+        "points": 18,
+        "aliases": [
+          "gifts",
+          "toys",
+          "sack",
+          "bag"
+        ]
+      },
+      {
+        "text": "Cookies",
+        "points": 12,
+        "aliases": [
+          "milk",
+          "milk and cookies",
+          "biscuits"
+        ]
+      },
+      {
+        "text": "Map",
+        "points": 10,
+        "aliases": [
+          "list",
+          "naughty list",
+          "gps"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Name a food people eat at Christmas dinner",
+    "answers": [
+      {
+        "text": "Turkey",
+        "points": 40,
+        "aliases": []
+      },
+      {
+        "text": "Ham",
+        "points": 20,
+        "aliases": [
+          "gammon"
+        ]
+      },
+      {
+        "text": "Potatoes",
+        "points": 16,
+        "aliases": [
+          "mashed potatoes",
+          "roast potatoes",
+          "potato"
+        ]
+      },
+      {
+        "text": "Stuffing",
+        "points": 13,
+        "aliases": []
+      },
+      {
+        "text": "Pie",
+        "points": 11,
+        "aliases": [
+          "pumpkin pie",
+          "pecan pie",
+          "dessert",
+          "pudding"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Name something people do at a Christmas party",
+    "answers": [
+      {
+        "text": "Drink",
+        "points": 34,
+        "aliases": [
+          "drinking",
+          "get drunk",
+          "booze"
+        ]
+      },
+      {
+        "text": "Dance",
+        "points": 22,
+        "aliases": [
+          "dancing"
+        ]
+      },
+      {
+        "text": "Eat",
+        "points": 18,
+        "aliases": [
+          "eating",
+          "food"
+        ]
+      },
+      {
+        "text": "Sing",
+        "points": 14,
+        "aliases": [
+          "karaoke",
+          "singing",
+          "carols"
+        ]
+      },
+      {
+        "text": "Swap gifts",
+        "points": 12,
+        "aliases": [
+          "gifts",
+          "secret santa",
+          "presents",
+          "exchange gifts"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Name a reason someone might be on the naughty list",
+    "answers": [
+      {
+        "text": "Lying",
+        "points": 30,
+        "aliases": [
+          "lie",
+          "lied"
+        ]
+      },
+      {
+        "text": "Stealing",
+        "points": 24,
+        "aliases": [
+          "steal",
+          "theft"
+        ]
+      },
+      {
+        "text": "Fighting",
+        "points": 18,
+        "aliases": [
+          "hitting",
+          "fight",
+          "bullying"
+        ]
+      },
+      {
+        "text": "Being rude",
+        "points": 16,
+        "aliases": [
+          "rude",
+          "swearing",
+          "mean"
+        ]
+      },
+      {
+        "text": "Peeking at presents",
+        "points": 12,
+        "aliases": [
+          "peeking",
+          "opening presents early",
+          "snooping"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Name a bad Christmas present",
+    "answers": [
+      {
+        "text": "Socks",
+        "points": 36,
+        "aliases": [
+          "sock"
+        ]
+      },
+      {
+        "text": "Coal",
+        "points": 22,
+        "aliases": [
+          "lump of coal"
+        ]
+      },
+      {
+        "text": "Ugly sweater",
+        "points": 17,
+        "aliases": [
+          "sweater",
+          "jumper",
+          "clothes"
+        ]
+      },
+      {
+        "text": "Fruitcake",
+        "points": 14,
+        "aliases": [
+          "fruit cake"
+        ]
+      },
+      {
+        "text": "Gift card",
+        "points": 11,
+        "aliases": [
+          "voucher",
+          "money"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Name something that's cold",
+    "answers": [
+      {
+        "text": "Snow",
+        "points": 35,
+        "aliases": []
+      },
+      {
+        "text": "Ice",
+        "points": 28,
+        "aliases": [
+          "ice cube",
+          "icicle"
+        ]
+      },
+      {
+        "text": "Ice cream",
+        "points": 15,
+        "aliases": []
+      },
+      {
+        "text": "Fridge",
+        "points": 12,
+        "aliases": [
+          "freezer",
+          "refrigerator"
+        ]
+      },
+      {
+        "text": "Beer",
+        "points": 10,
+        "aliases": [
+          "drink",
+          "cold drink"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Name one of Santa's reindeer",
+    "answers": [
+      {
+        "text": "Rudolph",
+        "points": 40,
+        "aliases": [
+          "rudolf"
+        ]
+      },
+      {
+        "text": "Dasher",
+        "points": 18,
+        "aliases": []
+      },
+      {
+        "text": "Dancer",
+        "points": 15,
+        "aliases": []
+      },
+      {
+        "text": "Prancer",
+        "points": 14,
+        "aliases": []
+      },
+      {
+        "text": "Comet",
+        "points": 13,
+        "aliases": [
+          "cupid",
+          "blitzen",
+          "vixen",
+          "donner"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Name something you might find in a Christmas stocking",
+    "answers": [
+      {
+        "text": "Chocolate",
+        "points": 32,
+        "aliases": [
+          "candy",
+          "sweets",
+          "chocolate coins"
+        ]
+      },
+      {
+        "text": "Orange",
+        "points": 22,
+        "aliases": [
+          "fruit",
+          "tangerine",
+          "clementine",
+          "oranges"
+        ]
+      },
+      {
+        "text": "Toys",
+        "points": 18,
+        "aliases": [
+          "toy"
+        ]
+      },
+      {
+        "text": "Socks",
+        "points": 15,
+        "aliases": []
+      },
+      {
+        "text": "Candy cane",
+        "points": 13,
+        "aliases": [
+          "candy canes"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "Name something you do the morning after a Christmas party",
+    "answers": [
+      {
+        "text": "Sleep in",
+        "points": 33,
+        "aliases": [
+          "sleep",
+          "stay in bed"
+        ]
+      },
+      {
+        "text": "Drink water",
+        "points": 21,
+        "aliases": [
+          "water",
+          "hydrate"
+        ]
+      },
+      {
+        "text": "Take Advil",
+        "points": 17,
+        "aliases": [
+          "advil",
+          "tylenol",
+          "aspirin",
+          "painkillers",
+          "medicine",
+          "ibuprofen"
+        ]
+      },
+      {
+        "text": "Eat breakfast",
+        "points": 16,
+        "aliases": [
+          "breakfast",
+          "eat",
+          "greasy food",
+          "pancakes",
+          "diner"
+        ]
+      },
+      {
+        "text": "Regret",
+        "points": 13,
+        "aliases": [
+          "apologise",
+          "apologize",
+          "say sorry",
+          "check phone"
+        ]
+      }
+    ]
+  }
 ]

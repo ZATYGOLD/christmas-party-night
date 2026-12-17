@@ -1,46 +1,319 @@
 [
-  { "word": "Gingerbread", "category": "Christmas food", "aliases": ["gingerbread man"] },
-  { "word": "Candy cane", "category": "Christmas food", "aliases": ["candycane"] },
-  { "word": "Eggnog", "category": "Christmas food", "aliases": ["egg nog"] },
-  { "word": "Mince pie", "category": "Christmas food", "aliases": ["mince pies"] },
-  { "word": "Roast turkey", "category": "Christmas food", "aliases": ["turkey"] },
-  { "word": "Hot chocolate", "category": "Christmas food", "aliases": ["hot cocoa", "cocoa"] },
-  { "word": "Fruitcake", "category": "Christmas food", "aliases": ["fruit cake"] },
-  { "word": "Chestnuts", "category": "Christmas food", "aliases": ["chestnut"] },
-  { "word": "Mistletoe", "category": "Decorations", "aliases": [] },
-  { "word": "Tinsel", "category": "Decorations", "aliases": [] },
-  { "word": "Wreath", "category": "Decorations", "aliases": [] },
-  { "word": "Fairy lights", "category": "Decorations", "aliases": ["christmas lights", "lights"] },
-  { "word": "Stocking", "category": "Decorations", "aliases": ["stockings"] },
-  { "word": "Bauble", "category": "Decorations", "aliases": ["ornament", "baubles"] },
-  { "word": "Star", "category": "Decorations", "aliases": [] },
-  { "word": "Advent calendar", "category": "Decorations", "aliases": [] },
-  { "word": "Rudolph", "category": "Christmas characters", "aliases": ["rudolf"] },
-  { "word": "The Grinch", "category": "Christmas characters", "aliases": ["grinch"] },
-  { "word": "Frosty the Snowman", "category": "Christmas characters", "aliases": ["frosty"] },
-  { "word": "Mrs. Claus", "category": "Christmas characters", "aliases": ["mrs claus", "mrs santa"] },
-  { "word": "Scrooge", "category": "Christmas characters", "aliases": ["ebenezer scrooge"] },
-  { "word": "Nutcracker", "category": "Christmas characters", "aliases": ["the nutcracker"] },
-  { "word": "Sleigh", "category": "At the North Pole", "aliases": [] },
-  { "word": "Workshop", "category": "At the North Pole", "aliases": ["santas workshop"] },
-  { "word": "Igloo", "category": "At the North Pole", "aliases": [] },
-  { "word": "Polar bear", "category": "At the North Pole", "aliases": [] },
-  { "word": "Penguin", "category": "At the North Pole", "aliases": [] },
-  { "word": "Chimney", "category": "At the North Pole", "aliases": [] },
-  { "word": "Snowball fight", "category": "Winter fun", "aliases": ["snowball"] },
-  { "word": "Ice skating", "category": "Winter fun", "aliases": ["skating"] },
-  { "word": "Sledding", "category": "Winter fun", "aliases": ["sledging", "sled"] },
-  { "word": "Snow angel", "category": "Winter fun", "aliases": ["snow angels"] },
-  { "word": "Skiing", "category": "Winter fun", "aliases": ["ski"] },
-  { "word": "Ugly sweater", "category": "Things you wear", "aliases": ["christmas sweater", "christmas jumper"] },
-  { "word": "Santa hat", "category": "Things you wear", "aliases": [] },
-  { "word": "Mittens", "category": "Things you wear", "aliases": ["gloves"] },
-  { "word": "Scarf", "category": "Things you wear", "aliases": [] },
-  { "word": "Wrapping paper", "category": "Gift time", "aliases": [] },
-  { "word": "Secret Santa", "category": "Gift time", "aliases": [] },
-  { "word": "Gift card", "category": "Gift time", "aliases": ["voucher"] },
-  { "word": "Christmas cracker", "category": "Gift time", "aliases": ["cracker"] },
-  { "word": "Karaoke", "category": "Party time", "aliases": [] },
-  { "word": "Champagne", "category": "Party time", "aliases": ["bubbly"] },
-  { "word": "Hangover", "category": "Party time", "aliases": [] }
+  {
+    "word": "Gingerbread",
+    "category": "Christmas food",
+    "aliases": [
+      "gingerbread man"
+    ]
+  },
+  {
+    "word": "Candy cane",
+    "category": "Christmas food",
+    "aliases": [
+      "candycane"
+    ]
+  },
+  {
+    "word": "Eggnog",
+    "category": "Christmas food",
+    "aliases": [
+      "egg nog"
+    ]
+  },
+  {
+    "word": "Pecan pie",
+    "category": "Christmas food",
+    "aliases": [
+      "pumpkin pie",
+      "pie"
+    ]
+  },
+  {
+    "word": "Roast turkey",
+    "category": "Christmas food",
+    "aliases": [
+      "turkey"
+    ]
+  },
+  {
+    "word": "Hot chocolate",
+    "category": "Christmas food",
+    "aliases": [
+      "hot cocoa",
+      "cocoa"
+    ]
+  },
+  {
+    "word": "Fruitcake",
+    "category": "Christmas food",
+    "aliases": [
+      "fruit cake"
+    ]
+  },
+  {
+    "word": "Chestnuts",
+    "category": "Christmas food",
+    "aliases": [
+      "chestnut"
+    ]
+  },
+  {
+    "word": "Mistletoe",
+    "category": "Decorations",
+    "aliases": []
+  },
+  {
+    "word": "Tinsel",
+    "category": "Decorations",
+    "aliases": []
+  },
+  {
+    "word": "Wreath",
+    "category": "Decorations",
+    "aliases": []
+  },
+  {
+    "word": "String lights",
+    "category": "Decorations",
+    "aliases": [
+      "christmas lights",
+      "lights",
+      "fairy lights"
+    ]
+  },
+  {
+    "word": "Stocking",
+    "category": "Decorations",
+    "aliases": [
+      "stockings"
+    ]
+  },
+  {
+    "word": "Ornament",
+    "category": "Decorations",
+    "aliases": [
+      "bauble",
+      "ornaments"
+    ]
+  },
+  {
+    "word": "Star",
+    "category": "Decorations",
+    "aliases": []
+  },
+  {
+    "word": "Advent calendar",
+    "category": "Decorations",
+    "aliases": []
+  },
+  {
+    "word": "Rudolph",
+    "category": "Christmas characters",
+    "aliases": [
+      "rudolf"
+    ]
+  },
+  {
+    "word": "The Grinch",
+    "category": "Christmas characters",
+    "aliases": [
+      "grinch"
+    ]
+  },
+  {
+    "word": "Frosty the Snowman",
+    "category": "Christmas characters",
+    "aliases": [
+      "frosty"
+    ]
+  },
+  {
+    "word": "Mrs. Claus",
+    "category": "Christmas characters",
+    "aliases": [
+      "mrs claus",
+      "mrs santa"
+    ]
+  },
+  {
+    "word": "Scrooge",
+    "category": "Christmas characters",
+    "aliases": [
+      "ebenezer scrooge"
+    ]
+  },
+  {
+    "word": "Nutcracker",
+    "category": "Christmas characters",
+    "aliases": [
+      "the nutcracker"
+    ]
+  },
+  {
+    "word": "Sleigh",
+    "category": "At the North Pole",
+    "aliases": []
+  },
+  {
+    "word": "Workshop",
+    "category": "At the North Pole",
+    "aliases": [
+      "santas workshop"
+    ]
+  },
+  {
+    "word": "Igloo",
+    "category": "At the North Pole",
+    "aliases": []
+  },
+  {
+    "word": "Polar bear",
+    "category": "At the North Pole",
+    "aliases": []
+  },
+  {
+    "word": "Penguin",
+    "category": "At the North Pole",
+    "aliases": []
+  },
+  {
+    "word": "Chimney",
+    "category": "At the North Pole",
+    "aliases": []
+  },
+  {
+    "word": "Snowball fight",
+    "category": "Winter fun",
+    "aliases": [
+      "snowball"
+    ]
+  },
+  {
+    "word": "Ice skating",
+    "category": "Winter fun",
+    "aliases": [
+      "skating"
+    ]
+  },
+  {
+    "word": "Sledding",
+    "category": "Winter fun",
+    "aliases": [
+      "sledging",
+      "sled"
+    ]
+  },
+  {
+    "word": "Snow angel",
+    "category": "Winter fun",
+    "aliases": [
+      "snow angels"
+    ]
+  },
+  {
+    "word": "Skiing",
+    "category": "Winter fun",
+    "aliases": [
+      "ski"
+    ]
+  },
+  {
+    "word": "Santa hat",
+    "category": "Things you wear",
+    "aliases": []
+  },
+  {
+    "word": "Mittens",
+    "category": "Things you wear",
+    "aliases": [
+      "gloves"
+    ]
+  },
+  {
+    "word": "Scarf",
+    "category": "Things you wear",
+    "aliases": []
+  },
+  {
+    "word": "Wrapping paper",
+    "category": "Gift time",
+    "aliases": []
+  },
+  {
+    "word": "Secret Santa",
+    "category": "Gift time",
+    "aliases": []
+  },
+  {
+    "word": "Gift card",
+    "category": "Gift time",
+    "aliases": [
+      "voucher"
+    ]
+  },
+  {
+    "word": "Stocking stuffer",
+    "category": "Gift time",
+    "aliases": [
+      "stocking stuffers"
+    ]
+  },
+  {
+    "word": "Karaoke",
+    "category": "Party time",
+    "aliases": []
+  },
+  {
+    "word": "Champagne",
+    "category": "Party time",
+    "aliases": [
+      "bubbly"
+    ]
+  },
+  {
+    "word": "Hangover",
+    "category": "Party time",
+    "aliases": []
+  },
+  {
+    "word": "Hallmark movie",
+    "category": "Party time",
+    "aliases": [
+      "hallmark"
+    ]
+  },
+  {
+    "word": "Elf on the Shelf",
+    "category": "Christmas characters",
+    "aliases": [
+      "elf on shelf"
+    ]
+  },
+  {
+    "word": "Black Friday",
+    "category": "Gift time",
+    "aliases": []
+  },
+  {
+    "word": "Christmas cookies",
+    "category": "Christmas food",
+    "aliases": [
+      "cookies",
+      "sugar cookies"
+    ]
+  },
+  {
+    "word": "Ugly sweater party",
+    "category": "Party time",
+    "aliases": [
+      "ugly sweater"
+    ]
+  },
+  {
+    "word": "Ugly sweater",
+    "category": "Things you wear",
+    "aliases": [
+      "christmas sweater"
+    ]
+  }
 ]

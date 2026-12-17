@@ -16,11 +16,11 @@ Sips, never shots. Any drink counts.
 
 ## Guest-written prompts
 
-In the lobby everyone can write their own **"Who is most likely to…"** prompts and **truth questions**. They're mixed into Naughty List and Santa's Roulette's Truth or Drink. Inside jokes welcome.
+Any guest can tap **✍️ Prompts** at the top of their phone to write their own **"Who is most likely to…"** prompts and **truth questions**. The TV lobby reminds people where the button is. They're mixed into Naughty List and Santa's Roulette's Truth or Drink. Inside jokes welcome.
 
 ## Sound and animations
 
-Festive sounds are generated in the browser (no files to download): sleigh bells when a game starts, ticking reels and wheels, dings for right answers, buzzers for strikes, a glug when someone has to drink. Sound is on by default on the TV and the host's phone; any phone can turn it on or off with the **🔊 Sound** button. Browsers need one tap on the page before they'll play sound. The look includes falling snow, a twinkling light garland and emoji bursts on big moments (turned off automatically if the device asks for reduced motion).
+Festive sounds are generated in the browser (no files to download): sleigh bells when a game starts, ticking reels and wheels, dings for right answers, buzzers for strikes, a glug when someone has to drink. Sound is on by default on the TV and the host's phone; any phone can turn it on or off with the **Sound** switch at the top of the screen. Browsers need one tap on the page before they'll play sound. The look includes falling snow, a twinkling light garland and emoji bursts on big moments (turned off automatically if the device asks for reduced motion).
 
 ## TV view
 

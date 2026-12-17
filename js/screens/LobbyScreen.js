@@ -2,7 +2,6 @@ import { Screen } from '../core/Screen.js';
 import { View } from '../core/View.js';
 import { h } from '../core/dom.js';
 import { RoomError, listPlayers } from '../core/room.js';
-import { PROMPT_TYPES, cleanNaughtyPrompt, cleanTruth } from '../core/prompts.js';
 import { joinUrl, screenUrl } from '../core/urls.js';
 import { DRINKING_NOTE, MAX_PLAYERS, MIN_PLAYERS } from '../config/constants.js';
 import { GAMES } from '../games/registry.js';
@@ -13,8 +12,7 @@ import { Button } from '../components/Button.js';
 import { Card } from '../components/Card.js';
 import { GameCard } from '../components/GameCard.js';
 import { PlayerList } from '../components/PlayerList.js';
-import { PromptForm } from '../components/PromptForm.js';
-import { SoundToggle } from '../components/SoundToggle.js';
+import { TopBar } from '../components/TopBar.js';
 import { QrCode } from '../components/QrCode.js';
 import { showToast } from '../components/Toast.js';
 
@@ -52,8 +50,8 @@ export class LobbyScreen extends Screen {
   build(isHost) {
     const { view } = this;
     return [
-      view.slot(() => this.renderHeader()),
-      h('div', { class: 'lobby-tools' }, SoundToggle()),
+      TopBar({ code: this.room.code, onPrompts: () => this.app.openPrompts() }),
+      this.renderHeader(isHost),
       view.slot(() => ActiveRules({ rules: this.app.ctx.houseRules })),
       view.slot(() => this.renderInvite()),
       Card({ title: 'Players' },
@@ -61,21 +59,15 @@ export class LobbyScreen extends Screen {
         isHost && AddPlayerForm({ onAdd: (player) => this.addPhoneFreePlayer(player) }),
       ),
       this.renderDrinkingNote(),
-      PromptForm({ onAdd: (type, text) => this.addPrompt(type, text) }),
-      view.slot(() => this.renderPromptCount()),
       this.renderGames(isHost),
       this.renderFooter(isHost),
     ];
   }
 
-  renderHeader() {
-    const { me } = this.connection;
+  renderHeader(isHost) {
     return h('header', { class: 'lobby-header' },
-      h('div', {},
-        h('p', { class: 'eyebrow' }, 'Room code'),
-        h('p', { class: 'room-code' }, this.room.code),
-      ),
-      h('span', { class: 'lobby-header__me' }, me.avatar, ' ', me.name),
+      h('h1', { class: 'title title--small' }, 'Christmas Party Night'),
+      h('p', { class: 'muted' }, isHost ? 'Pick a game once everyone’s here.' : 'Hang tight. The host picks the games.'),
     );
   }
 
@@ -112,23 +104,6 @@ export class LobbyScreen extends Screen {
     ];
   }
 
-  renderPromptCount() {
-    const count = Object.keys(this.room.prompts ?? {}).length;
-    return count > 0 && h('p', { class: 'muted small center' }, `🎁 ${count} guest prompt${count === 1 ? '' : 's'} added so far`);
-  }
-
-  async addPrompt(type, text) {
-    const cleaned = type === PROMPT_TYPES.naughty ? cleanNaughtyPrompt(text) : cleanTruth(text);
-    if (cleaned.length < 3) return 'Write a bit more!';
-    try {
-      await this.connection.addPrompt(type, cleaned);
-      return null;
-    } catch (error) {
-      console.error(error);
-      return 'Could not add it. Try again.';
-    }
-  }
-
   renderDrinkingNote() {
     return h('div', { class: 'house-rule' },
       h('span', { class: 'house-rule__emoji' }, '🍺'),
@@ -138,7 +113,6 @@ export class LobbyScreen extends Screen {
 
   renderGames(isHost) {
     return Card({ title: "Tonight's games" },
-      !isHost && h('p', { class: 'muted small' }, 'The host picks the next game.'),
       h('div', { class: 'game-grid' }, GAMES.map((game) =>
         GameCard({ game, onSelect: isHost ? (selected) => this.selectGame(selected) : null }),
       )),

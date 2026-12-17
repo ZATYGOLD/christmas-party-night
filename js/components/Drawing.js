@@ -114,7 +114,7 @@ export function DrawPad({ onStroke, onLive, onClear }) {
     type: 'button',
     class: cx('swatch', value === color && 'is-selected'),
     style: `background: ${value}`,
-    'aria-label': `Colour ${value}`,
+    'aria-label': `Color ${value}`,
     onclick: (event) => {
       color = value;
       swatches.forEach((swatch) => swatch.classList.toggle('is-selected', swatch === event.currentTarget));

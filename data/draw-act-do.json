@@ -1,84 +1,401 @@
 {
   "draw": [
-    { "text": "Snowman", "aliases": ["snow man"] },
-    { "text": "Christmas tree", "aliases": ["tree"] },
-    { "text": "Reindeer", "aliases": ["deer", "rudolph"] },
-    { "text": "Candy cane", "aliases": [] },
-    { "text": "Gingerbread man", "aliases": ["gingerbread"] },
-    { "text": "Santa's sleigh", "aliases": ["sleigh"] },
-    { "text": "Stocking", "aliases": [] },
-    { "text": "Chimney", "aliases": [] },
-    { "text": "Penguin", "aliases": [] },
-    { "text": "Snowflake", "aliases": [] },
-    { "text": "Present", "aliases": ["gift"] },
-    { "text": "Mistletoe", "aliases": [] },
-    { "text": "Elf", "aliases": [] },
-    { "text": "Christmas lights", "aliases": ["lights", "fairy lights"] },
-    { "text": "Igloo", "aliases": [] },
-    { "text": "Hot chocolate", "aliases": ["hot cocoa", "cocoa"] },
-    { "text": "Polar bear", "aliases": [] },
-    { "text": "Ice skates", "aliases": ["skates", "ice skating"] },
-    { "text": "Wreath", "aliases": [] },
-    { "text": "Bell", "aliases": ["bells", "jingle bells"] },
-    { "text": "Nutcracker", "aliases": [] },
-    { "text": "Christmas pudding", "aliases": ["pudding"] },
-    { "text": "Snow globe", "aliases": [] },
-    { "text": "Angel", "aliases": [] },
-    { "text": "Fireplace", "aliases": ["fire"] },
-    { "text": "Ugly sweater", "aliases": ["christmas sweater", "sweater", "jumper"] },
-    { "text": "Santa hat", "aliases": [] },
-    { "text": "Turkey", "aliases": [] },
-    { "text": "Snowball fight", "aliases": ["snowball"] },
-    { "text": "North Pole", "aliases": [] }
+    {
+      "text": "Snowman",
+      "aliases": [
+        "snow man"
+      ]
+    },
+    {
+      "text": "Christmas tree",
+      "aliases": [
+        "tree"
+      ]
+    },
+    {
+      "text": "Reindeer",
+      "aliases": [
+        "deer",
+        "rudolph"
+      ]
+    },
+    {
+      "text": "Candy cane",
+      "aliases": []
+    },
+    {
+      "text": "Gingerbread man",
+      "aliases": [
+        "gingerbread"
+      ]
+    },
+    {
+      "text": "Santa's sleigh",
+      "aliases": [
+        "sleigh"
+      ]
+    },
+    {
+      "text": "Stocking",
+      "aliases": []
+    },
+    {
+      "text": "Chimney",
+      "aliases": []
+    },
+    {
+      "text": "Penguin",
+      "aliases": []
+    },
+    {
+      "text": "Snowflake",
+      "aliases": []
+    },
+    {
+      "text": "Present",
+      "aliases": [
+        "gift"
+      ]
+    },
+    {
+      "text": "Mistletoe",
+      "aliases": []
+    },
+    {
+      "text": "Elf",
+      "aliases": []
+    },
+    {
+      "text": "Christmas lights",
+      "aliases": [
+        "lights",
+        "fairy lights"
+      ]
+    },
+    {
+      "text": "Igloo",
+      "aliases": []
+    },
+    {
+      "text": "Hot chocolate",
+      "aliases": [
+        "hot cocoa",
+        "cocoa"
+      ]
+    },
+    {
+      "text": "Polar bear",
+      "aliases": []
+    },
+    {
+      "text": "Ice skates",
+      "aliases": [
+        "skates",
+        "ice skating"
+      ]
+    },
+    {
+      "text": "Wreath",
+      "aliases": []
+    },
+    {
+      "text": "Bell",
+      "aliases": [
+        "bells",
+        "jingle bells"
+      ]
+    },
+    {
+      "text": "Nutcracker",
+      "aliases": []
+    },
+    {
+      "text": "Christmas cookies",
+      "aliases": [
+        "cookies",
+        "cookie"
+      ]
+    },
+    {
+      "text": "Snow globe",
+      "aliases": []
+    },
+    {
+      "text": "Angel",
+      "aliases": []
+    },
+    {
+      "text": "Fireplace",
+      "aliases": [
+        "fire"
+      ]
+    },
+    {
+      "text": "Ugly sweater",
+      "aliases": [
+        "christmas sweater",
+        "sweater",
+        "jumper"
+      ]
+    },
+    {
+      "text": "Santa hat",
+      "aliases": []
+    },
+    {
+      "text": "Turkey",
+      "aliases": []
+    },
+    {
+      "text": "Snowball fight",
+      "aliases": [
+        "snowball"
+      ]
+    },
+    {
+      "text": "North Pole",
+      "aliases": []
+    }
   ],
   "act": [
-    { "text": "Wrapping a present", "aliases": ["wrapping presents", "wrapping"] },
-    { "text": "Building a snowman", "aliases": ["making a snowman", "snowman"] },
-    { "text": "Ice skating", "aliases": ["skating"] },
-    { "text": "Santa stuck in the chimney", "aliases": ["stuck in chimney", "santa stuck"] },
-    { "text": "Decorating the tree", "aliases": ["decorating", "decorating christmas tree"] },
-    { "text": "Opening a bad present", "aliases": ["bad present", "bad gift"] },
-    { "text": "Reindeer flying", "aliases": ["flying reindeer", "reindeer"] },
-    { "text": "Carving the turkey", "aliases": ["carving turkey", "carving"] },
-    { "text": "Making a snow angel", "aliases": ["snow angel"] },
-    { "text": "Kissing under the mistletoe", "aliases": ["mistletoe", "kissing"] },
-    { "text": "Singing carols", "aliases": ["carol singing", "carolling", "caroling"] },
-    { "text": "Sledding downhill", "aliases": ["sledding", "sledging", "sled"] },
-    { "text": "Elf making toys", "aliases": ["making toys", "elf"] },
-    { "text": "Untangling Christmas lights", "aliases": ["untangling lights", "tangled lights"] },
-    { "text": "Pulling a Christmas cracker", "aliases": ["christmas cracker", "cracker"] },
-    { "text": "Snowball fight", "aliases": ["snowball"] },
-    { "text": "The Grinch stealing presents", "aliases": ["grinch", "stealing presents"] },
-    { "text": "Drinking hot chocolate", "aliases": ["hot chocolate", "hot cocoa"] },
-    { "text": "Hanging a stocking", "aliases": ["hanging stockings", "stocking"] },
-    { "text": "Falling asleep after dinner", "aliases": ["falling asleep", "food coma", "sleeping after dinner"] },
-    { "text": "Skiing", "aliases": ["ski"] },
-    { "text": "Shaking a present", "aliases": ["shaking presents"] },
-    { "text": "Santa eating cookies", "aliases": ["eating cookies"] },
-    { "text": "Rudolph leading the sleigh", "aliases": ["rudolph"] },
-    { "text": "Christmas karaoke", "aliases": ["karaoke"] },
-    { "text": "Hangover on Boxing Day", "aliases": ["hangover"] }
+    {
+      "text": "Wrapping a present",
+      "aliases": [
+        "wrapping presents",
+        "wrapping"
+      ]
+    },
+    {
+      "text": "Building a snowman",
+      "aliases": [
+        "making a snowman",
+        "snowman"
+      ]
+    },
+    {
+      "text": "Ice skating",
+      "aliases": [
+        "skating"
+      ]
+    },
+    {
+      "text": "Santa stuck in the chimney",
+      "aliases": [
+        "stuck in chimney",
+        "santa stuck"
+      ]
+    },
+    {
+      "text": "Decorating the tree",
+      "aliases": [
+        "decorating",
+        "decorating christmas tree"
+      ]
+    },
+    {
+      "text": "Opening a bad present",
+      "aliases": [
+        "bad present",
+        "bad gift"
+      ]
+    },
+    {
+      "text": "Reindeer flying",
+      "aliases": [
+        "flying reindeer",
+        "reindeer"
+      ]
+    },
+    {
+      "text": "Carving the turkey",
+      "aliases": [
+        "carving turkey",
+        "carving"
+      ]
+    },
+    {
+      "text": "Making a snow angel",
+      "aliases": [
+        "snow angel"
+      ]
+    },
+    {
+      "text": "Kissing under the mistletoe",
+      "aliases": [
+        "mistletoe",
+        "kissing"
+      ]
+    },
+    {
+      "text": "Singing carols",
+      "aliases": [
+        "carol singing",
+        "carolling",
+        "caroling"
+      ]
+    },
+    {
+      "text": "Sledding downhill",
+      "aliases": [
+        "sledding",
+        "sledging",
+        "sled"
+      ]
+    },
+    {
+      "text": "Elf making toys",
+      "aliases": [
+        "making toys",
+        "elf"
+      ]
+    },
+    {
+      "text": "Untangling Christmas lights",
+      "aliases": [
+        "untangling lights",
+        "tangled lights"
+      ]
+    },
+    {
+      "text": "Leaving cookies for Santa",
+      "aliases": [
+        "cookies for santa",
+        "leaving cookies"
+      ]
+    },
+    {
+      "text": "Snowball fight",
+      "aliases": [
+        "snowball"
+      ]
+    },
+    {
+      "text": "The Grinch stealing presents",
+      "aliases": [
+        "grinch",
+        "stealing presents"
+      ]
+    },
+    {
+      "text": "Drinking hot chocolate",
+      "aliases": [
+        "hot chocolate",
+        "hot cocoa"
+      ]
+    },
+    {
+      "text": "Hanging a stocking",
+      "aliases": [
+        "hanging stockings",
+        "stocking"
+      ]
+    },
+    {
+      "text": "Falling asleep after dinner",
+      "aliases": [
+        "falling asleep",
+        "food coma",
+        "sleeping after dinner"
+      ]
+    },
+    {
+      "text": "Skiing",
+      "aliases": [
+        "ski"
+      ]
+    },
+    {
+      "text": "Shaking a present",
+      "aliases": [
+        "shaking presents"
+      ]
+    },
+    {
+      "text": "Santa eating cookies",
+      "aliases": [
+        "eating cookies"
+      ]
+    },
+    {
+      "text": "Rudolph leading the sleigh",
+      "aliases": [
+        "rudolph"
+      ]
+    },
+    {
+      "text": "Christmas karaoke",
+      "aliases": [
+        "karaoke"
+      ]
+    },
+    {
+      "text": "Black Friday shopping",
+      "aliases": [
+        "black friday",
+        "shopping"
+      ]
+    }
   ],
   "do": [
-    { "text": "Unwrap a sweet using only oven mitts." },
-    { "text": "Say 'Merry Christmas' in 5 different languages." },
-    { "text": "Name all 9 of Santa's reindeer." },
-    { "text": "Hum a Christmas song until someone guesses it." },
-    { "text": "Balance a spoon on your nose for 10 seconds." },
-    { "text": "Do your best Santa laugh for 15 seconds without smiling." },
-    { "text": "Name 10 Christmas songs in 30 seconds." },
-    { "text": "Stack 6 cups or glasses into a Christmas tree." },
-    { "text": "Do 10 reindeer jumping jacks while saying 'Ho ho ho'." },
-    { "text": "Walk across the room with a coin on your forehead." },
-    { "text": "Tell a Christmas joke that makes at least one person laugh." },
-    { "text": "Sing the first verse of 'Jingle Bells' backwards. Or try!" },
-    { "text": "Get someone to say 'Christmas' without saying it yourself." },
-    { "text": "Wrap a person's arm in toilet paper like a present." },
-    { "text": "Strike 5 different elf poses in 20 seconds." },
-    { "text": "Name 8 Christmas movies in 30 seconds." },
-    { "text": "Toss 3 balled-up napkins into a cup from 2 metres away." },
-    { "text": "Keep a balloon in the air using only your head for 20 seconds." },
-    { "text": "Give a 30-second toast to the host without saying 'um'." },
-    { "text": "Spell 'MERRY CHRISTMAS' backwards out loud." }
+    {
+      "text": "Unwrap a candy using only oven mitts."
+    },
+    {
+      "text": "Say 'Merry Christmas' in 5 different languages."
+    },
+    {
+      "text": "Name all 9 of Santa's reindeer."
+    },
+    {
+      "text": "Hum a Christmas song until someone guesses it."
+    },
+    {
+      "text": "Balance a spoon on your nose for 10 seconds."
+    },
+    {
+      "text": "Do your best Santa laugh for 15 seconds without smiling."
+    },
+    {
+      "text": "Name 10 Christmas songs in 30 seconds."
+    },
+    {
+      "text": "Stack 6 cups or glasses into a Christmas tree."
+    },
+    {
+      "text": "Do 10 reindeer jumping jacks while saying 'Ho ho ho'."
+    },
+    {
+      "text": "Walk across the room with a coin on your forehead."
+    },
+    {
+      "text": "Tell a Christmas joke that makes at least one person laugh."
+    },
+    {
+      "text": "Sing the first verse of 'Jingle Bells' backwards. Or try!"
+    },
+    {
+      "text": "Get someone to say 'Christmas' without saying it yourself."
+    },
+    {
+      "text": "Wrap a person's arm in toilet paper like a present."
+    },
+    {
+      "text": "Strike 5 different elf poses in 20 seconds."
+    },
+    {
+      "text": "Name 8 Christmas movies in 30 seconds."
+    },
+    {
+      "text": "Toss 3 balled-up napkins into a cup from 6 feet away."
+    },
+    {
+      "text": "Keep a balloon in the air using only your head for 20 seconds."
+    },
+    {
+      "text": "Give a 30-second toast to the host without saying 'um'."
+    },
+    {
+      "text": "Spell 'MERRY CHRISTMAS' backwards out loud."
+    }
   ]
 }

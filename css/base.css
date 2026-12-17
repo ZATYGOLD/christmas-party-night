@@ -1,18 +1,19 @@
 :root {
-  --color-bg: #0b1d17;
-  --color-bg-glow: #17392b;
-  --color-surface: rgba(255, 255, 255, 0.06);
-  --color-surface-strong: rgba(255, 255, 255, 0.1);
-  --color-border: rgba(255, 255, 255, 0.12);
-  --color-text: #fdf6e3;
-  --color-muted: #a7b9ae;
-  --color-red: #e0453a;
-  --color-red-dark: #b8322a;
-  --color-gold: #f2c14e;
-  --color-green: #4fbf7f;
+  /* Mid-century American Christmas: pine night, ornament red, Shiny-Brite aqua, tinsel gold, card-stock cream */
+  --pine-night: #0E2A24;
+  --pine: #163B33;
+  --pine-light: #1F4A3F;
+  --red: #D7263D;
+  --red-deep: #9E1528;
+  --aqua: #2EC4B6;
+  --gold: #F2C14E;
+  --cream: #FFF6E5;
+  --ink: #0E2A24;
+  --muted: rgba(255, 246, 229, 0.68);
+  --line: rgba(255, 246, 229, 0.13);
 
-  --font-body: 'Nunito', system-ui, sans-serif;
-  --font-display: 'Mountains of Christmas', 'Nunito', serif;
+  --font-ui: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-script: 'Yellowtail', 'Brush Script MT', cursive;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -22,9 +23,9 @@
   --space-6: 32px;
 
   --radius-sm: 10px;
-  --radius: 16px;
+  --radius: 18px;
   --radius-pill: 999px;
-  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  --shadow: 0 14px 30px rgba(0, 0, 0, 0.32);
   --transition: 160ms ease;
 }
 
@@ -49,13 +50,15 @@ body {
 }
 
 body {
-  background:
-    radial-gradient(circle at 50% -10%, var(--color-bg-glow), transparent 60%),
-    var(--color-bg);
+  background-color: var(--pine-night);
+  background-image:
+    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(242, 193, 78, 0.16), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg fill='%23F2C14E' fill-opacity='0.07'%3E%3Cpath d='M30 18l2.4 9.6L42 30l-9.6 2.4L30 42l-2.4-9.6L18 30l9.6-2.4z'/%3E%3Cpath d='M100 88l1.6 6.4L108 96l-6.4 1.6L100 104l-1.6-6.4L92 96l6.4-1.6z'/%3E%3C/g%3E%3C/svg%3E");
   background-attachment: fixed;
-  color: var(--color-text);
-  font-family: var(--font-body);
+  color: var(--cream);
+  font-family: var(--font-ui);
   font-size: 17px;
+  font-optical-sizing: auto;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -65,6 +68,11 @@ button,
 input {
   font: inherit;
   color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 
 h1,
@@ -77,11 +85,13 @@ p {
 h1,
 h2,
 h3 {
+  font-weight: 800;
   line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 code {
-  background: var(--color-surface-strong);
+  background: var(--pine-light);
   border-radius: 6px;
   padding: 1px 6px;
   font-size: 0.9em;
@@ -89,6 +99,7 @@ code {
 
 .app {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -96,30 +107,36 @@ code {
   min-height: 100dvh;
   margin: 0 auto;
   padding:
-    max(var(--space-5), env(safe-area-inset-top))
+    max(56px, calc(env(safe-area-inset-top) + 40px))
     var(--space-4)
     calc(var(--space-6) + env(safe-area-inset-bottom));
 }
 
 .app--wide {
   max-width: 1800px;
-  padding: var(--space-6);
+  padding: 72px var(--space-6) var(--space-6);
 }
 
-
+/* The script lettering is reserved for the party name. */
 .title {
-  font-family: var(--font-display);
-  font-size: 2.6rem;
-  color: var(--color-gold);
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  font-family: var(--font-script);
+  font-size: 3.4rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--cream);
+  text-shadow: 3px 3px 0 var(--red), 6px 6px 0 rgba(0, 0, 0, 0.25);
+}
+
+.title--small {
+  font-size: 2.3rem;
+  text-shadow: 2px 2px 0 var(--red);
 }
 
 .eyebrow {
-  color: var(--color-muted);
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 
 .stack {
@@ -135,11 +152,11 @@ code {
 }
 
 .muted {
-  color: var(--color-muted);
+  color: var(--muted);
 }
 
 .small {
-  font-size: 0.85rem;
+  font-size: 0.88rem;
 }
 
 .center {

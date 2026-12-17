@@ -42,7 +42,7 @@ export function cue(name) {
 
 export function startSnow(container, count) {
   if (reducedMotion() || !container) return;
-  const flakes = ['❄', '❅', '❆', '•'];
+  const flakes = ['❄', '•', '•', '❅'];
   for (let i = 0; i < count; i += 1) {
     container.append(h('span', {
       class: 'snowflake',
@@ -60,11 +60,11 @@ export function startSnow(container, count) {
 
 export function startGarland(container, count) {
   if (!container) return;
-  const colors = ['red', 'gold', 'green', 'blue'];
+  const colors = ['red', 'aqua', 'gold', 'pink', 'green'];
   for (let i = 0; i < count; i += 1) {
     container.append(h('span', {
       class: `garland__bulb garland__bulb--${colors[i % colors.length]}`,
-      style: `animation-delay: ${(i % 4) * 0.35 + random(0, 0.2)}s`,
+      style: `animation-delay: ${random(0, 6)}s`,
     }));
   }
 }

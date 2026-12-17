@@ -131,7 +131,8 @@ html.is-tv .garland__bulb {
   .wheel__spin,
   .wheel.is-idle .wheel__disc,
   .after-spin,
-  .twist-card.is-flipping .twist-card__inner {
+  .twist-card.is-flipping .twist-card__inner,
+  .race__runner {
     animation: none;
   }
 

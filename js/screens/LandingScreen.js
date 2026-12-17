@@ -36,7 +36,7 @@ export class LandingScreen extends Screen {
           Ornament({ color: 'var(--gold)', size: 40, drop: 58, delay: -3.1 }),
         ),
         h('h1', { class: 'title' }, 'Christmas Party Night'),
-        h('p', { class: 'muted' }, 'Five party games for a merry night in. Phones optional, sips mandatory.'),
+        h('p', { class: 'muted' }, 'Six party games for a merry night in. Phones optional, sips mandatory.'),
       ),
       Card({ as: 'form', onsubmit: (event) => { event.preventDefault(); this.submit('join'); } },
         Field({ label: 'Your name', control: this.renderNameInput() }),

@@ -9,6 +9,7 @@ Sips, never shots. Any drink counts.
 | Game | Type | How it works |
 | --- | --- | --- |
 | 🎁 Naughty List | 🎉 Group | Everyone votes on "Who is most likely to…" (you can vote for yourself). Most votes drinks 1 per vote, up to 3. |
+| 🏇 Reindeer Race | 🎉 Group | Everyone bets 1–5 sips on one of 4 reindeer (Rudolph pays 1×, Dasher and Blitzen 2×, long-shot Comet 3×). The race plays live on every screen with slips on the ice and commentary. Losers drink their bet; winners hand out their bet × the odds. |
 | 📋 Survey Says | 👥 Teams | Two teams guess the top 5 answers (1 vs 1 with 2 players). 3 strikes and the other team can steal the board. Losers drink 2, plus 1 per strike. |
 | 🧝 Who's the Elf? | 🙋 Individual | Everyone gets the secret word except the Elf (2 Elves at 8+ players). Say one-word clues, then vote. A caught Elf drinks 3 unless they guess the word. **With 2 players** it's a duel: one of you might be the Elf, or nobody is. |
 | 🎰 Santa's Roulette | 🙋 Individual | Anyone taps Spin: a reel lands on someone (everyone gets picked before anyone is picked twice), then a twist card flips: drink, pick a buddy, gift your sips, Rudolph's Revenge, coin flip, Elf Challenge, Truth or Drink, make a house rule, the Grinch steals the rules… |

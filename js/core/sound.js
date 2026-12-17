@@ -69,6 +69,14 @@ const sleighBells = (start, count = 6) => {
 const SOUNDS = {
   tick: () => tone({ freq: 1800, duration: 0.03, type: 'square', volume: 0.08 }),
   pop: () => tone({ freq: 420, slideTo: 980, duration: 0.09, volume: 0.25 }),
+  hoof: () => {
+    noise({ duration: 0.07, volume: 0.35, from: 300, to: 160, filter: 'lowpass' });
+    noise({ start: 0.09, duration: 0.06, volume: 0.25, from: 260, to: 140, filter: 'lowpass' });
+  },
+  go: () => {
+    tone({ freq: NOTES.G5, duration: 0.5, type: 'square', volume: 0.15 });
+    sleighBells(0, 10);
+  },
   blip: () => tone({ freq: 300, slideTo: 220, duration: 0.12, type: 'triangle', volume: 0.2 }),
   ding: () => {
     bell(NOTES.C6, 0, 0.3);

@@ -365,3 +365,29 @@ html.is-tv {
 .tv .wheel-stage .wheel {
   margin: var(--space-5);
 }
+
+.tv .race__track {
+  height: 6rem;
+}
+
+.tv .race__runner {
+  width: 5.4rem;
+  height: 5.4rem;
+  font-size: 3.6rem;
+}
+
+.tv .race__name {
+  font-size: 1.2rem;
+}
+
+.tv .race__banner {
+  font-size: 2rem;
+}
+
+.tv .race__banner.is-countdown {
+  font-size: 3rem;
+}
+
+.tv .winner-card__name {
+  font-size: 4rem;
+}

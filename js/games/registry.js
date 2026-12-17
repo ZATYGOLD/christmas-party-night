@@ -3,6 +3,7 @@ import { WhosTheElf } from './whos-the-elf/WhosTheElf.js';
 import { SurveySays } from './survey-says/SurveySays.js';
 import { SantasRoulette } from './santas-roulette/SantasRoulette.js';
 import { DrawActDo } from './draw-act-do/DrawActDo.js';
+import { ReindeerRace } from './reindeer-race/ReindeerRace.js';
 
 export const MODES = {
   group: '🎉 Group',
@@ -12,6 +13,7 @@ export const MODES = {
 
 export const GAMES = [
   { id: 'naughty-list', mode: 'group', title: 'Naughty List', emoji: '🎁', tagline: 'Everyone votes: who is most likely to…', Game: NaughtyList },
+  { id: 'reindeer-race', mode: 'group', title: 'Reindeer Race', emoji: '🏇', tagline: 'Bet sips on one of 4 reindeer, then watch them race', Game: ReindeerRace },
   { id: 'survey-says', mode: 'team', title: 'Survey Says', emoji: '📋', tagline: 'Two teams race to find the top answers', Game: SurveySays },
   { id: 'whos-the-elf', mode: 'solo', title: "Who's the Elf?", emoji: '🧝', tagline: 'Find the faker who doesn’t know the word', Game: WhosTheElf },
   { id: 'santas-roulette', mode: 'solo', title: "Santa's Roulette", emoji: '🎰', tagline: 'Spin to pick a victim, then flip a twist', Game: SantasRoulette },

@@ -2,7 +2,7 @@
 const STORAGE_KEY = 'christmas-party-night:sound';
 const MASTER_VOLUME = 0.5;
 
-const NOTES = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G6: 1568 };
+const NOTES = { G4: 392, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G6: 1568 };
 
 let context = null;
 let master = null;
@@ -56,6 +56,33 @@ function noise({ start = 0, duration = 0.2, volume = 0.3, from = 2000, to = 2000
   source.start(time);
 }
 
+// A bright, slightly buzzy horn note for the bugle call.
+function brass(freq, start, duration, volume = 0.22) {
+  const ctx = context;
+  const time = ctx.currentTime + start;
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(freq * 0.97, time);
+  osc.frequency.linearRampToValueAtTime(freq, time + 0.04);
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(900, time);
+  filter.frequency.linearRampToValueAtTime(2600, time + 0.06);
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(volume, time + 0.03);
+  gain.gain.setValueAtTime(volume, time + duration - 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+  osc.connect(filter).connect(gain).connect(master);
+  osc.start(time);
+  osc.stop(time + duration + 0.05);
+}
+
+const hoofbeat = (start) => {
+  [0, 0.08, 0.17].forEach((offset, i) =>
+    noise({ start: start + offset, duration: 0.06, volume: 0.3 - i * 0.06, from: 320, to: 140, filter: 'lowpass' }));
+};
+
 const bell = (freq, start = 0, volume = 0.3) => {
   tone({ freq, start, duration: 1.2, volume });
   tone({ freq: freq * 2.76, start, duration: 0.5, volume: volume * 0.3 });
@@ -74,8 +101,26 @@ const SOUNDS = {
     noise({ start: 0.09, duration: 0.06, volume: 0.25, from: 260, to: 140, filter: 'lowpass' });
   },
   go: () => {
-    tone({ freq: NOTES.G5, duration: 0.5, type: 'square', volume: 0.15 });
-    sleighBells(0, 10);
+    tone({ freq: NOTES.G5 * 2, duration: 0.6, type: 'square', volume: 0.14 });
+    sleighBells(0, 12);
+  },
+  beep: () => tone({ freq: NOTES.G5, duration: 0.18, type: 'square', volume: 0.12 }),
+  bugle: () => {
+    [['G4', 0, 0.16], ['C5', 0.18, 0.16], ['E5', 0.36, 0.16], ['G5', 0.54, 0.34], ['E5', 0.92, 0.16], ['G5', 1.1, 0.7]]
+      .forEach(([note, start, duration]) => brass(NOTES[note], start, duration));
+  },
+  slide: () => {
+    tone({ freq: 1500, slideTo: 260, duration: 0.55, volume: 0.22 });
+    tone({ freq: 1520, slideTo: 270, duration: 0.55, type: 'triangle', volume: 0.08 });
+  },
+  shutter: () => {
+    noise({ duration: 0.04, volume: 0.5, from: 3000, to: 6000, filter: 'highpass' });
+    noise({ start: 0.09, duration: 0.05, volume: 0.35, from: 2500, to: 5000, filter: 'highpass' });
+  },
+  cheer: () => {
+    noise({ duration: 2.2, volume: 0.32, from: 700, to: 1500 });
+    noise({ start: 0.1, duration: 1.8, volume: 0.18, from: 1800, to: 2600 });
+    sleighBells(0.2, 14);
   },
   blip: () => tone({ freq: 300, slideTo: 220, duration: 0.12, type: 'triangle', volume: 0.2 }),
   ding: () => {
@@ -105,6 +150,47 @@ const SOUNDS = {
     sleighBells(0, 18);
   },
 };
+
+// Galloping hooves and a crowd that both build with intensity (0 to 1).
+function createRaceAmbience() {
+  const ctx = context;
+  const loopBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const data = loopBuffer.getChannelData(0);
+  for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+  const crowd = ctx.createBufferSource();
+  const band = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  crowd.buffer = loopBuffer;
+  crowd.loop = true;
+  band.type = 'bandpass';
+  band.frequency.value = 900;
+  band.Q.value = 0.6;
+  gain.gain.value = 0.0001;
+  crowd.connect(band).connect(gain).connect(master);
+  crowd.start();
+
+  let intensity = 0;
+  let timer = null;
+  const gallop = () => {
+    hoofbeat(0);
+    timer = setTimeout(gallop, 430 - intensity * 190);
+  };
+  gallop();
+
+  return {
+    setIntensity(value) {
+      intensity = Math.max(0, Math.min(1, value));
+      gain.gain.setTargetAtTime(0.04 + intensity * 0.22, ctx.currentTime, 0.4);
+    },
+    stop() {
+      clearTimeout(timer);
+      gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.3);
+      crowd.stop(ctx.currentTime + 1.5);
+    },
+  };
+}
+
+const SILENT_AMBIENCE = { setIntensity() {}, stop() {} };
 
 export const sound = {
   get enabled() {
@@ -138,6 +224,11 @@ export const sound = {
     } catch {
       enabled = true;
     }
+  },
+
+  raceAmbience() {
+    if (!this.enabled || !audio() || context.state !== 'running') return SILENT_AMBIENCE;
+    return createRaceAmbience();
   },
 
   play(name) {

@@ -132,7 +132,10 @@ html.is-tv .garland__bulb {
   .wheel.is-idle .wheel__disc,
   .after-spin,
   .twist-card.is-flipping .twist-card__inner,
-  .race__runner {
+  .race__scene.is-running .race__deer,
+  .race__scene.is-running .race__trees--far,
+  .race__scene.is-running .race__trees--near,
+  .race__runner.is-slipping .race__deer {
     animation: none;
   }
 

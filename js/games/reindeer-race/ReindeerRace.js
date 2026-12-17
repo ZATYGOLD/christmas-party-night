@@ -7,14 +7,14 @@ import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerStatus } from '../../components/PlayerStatus.js';
 import { PromptCard } from '../../components/PromptCard.js';
-import { RaceTrack } from '../../components/RaceTrack.js';
+import { RaceTrack, medalFor, standingsFrom } from '../../components/RaceTrack.js';
 import { VotePanel } from '../../components/VotePanel.js';
 import { WaitingStatus } from '../../components/WaitingStatus.js';
 import { showToast } from '../../components/Toast.js';
 
 const TRACK_LENGTH = 8;
 const STEP_MS = 550;
-const COUNTDOWN_MS = 3500;
+const COUNTDOWN_MS = 5500;
 const FINISH_PAUSE_MS = 2000;
 const SLIP_CHANCE = 0.14;
 const MIN_BET = 1;
@@ -211,12 +211,19 @@ export class ReindeerRace extends Game {
   renderResult(view) {
     const { ctx } = this;
     const winner = findReindeer(this.state.winner);
+    const { ranked } = standingsFrom(this.state.events ?? [], REINDEER);
     return [
       h('section', { class: 'winner-card', style: `--lane: ${winner.color}` },
         h('p', { class: 'winner-card__label' }, 'And the winner is…'),
-        h('p', { class: 'winner-card__name' }, `${winner.emoji} ${winner.name}`),
+        h('p', { class: 'winner-card__deer', 'aria-hidden': 'true' }, winner.emoji),
+        h('p', { class: 'winner-card__name' }, winner.name),
         h('p', { class: 'muted small' }, this.oddsLabel(winner)),
       ),
+      h('ol', { class: 'podium' }, ranked.map((reindeer, rank) =>
+        h('li', { class: cx('podium__place', rank === 0 && 'is-first'), style: `--lane: ${reindeer.color}` },
+          h('span', { class: 'podium__medal' }, medalFor(rank)),
+          h('span', { class: 'podium__name' }, reindeer.name),
+          h('span', { class: 'podium__backers' }, this.backers(reindeer.id))))),
       view.slot(() => OutcomeList({ outcome: this.state.outcome, ctx })),
       view.slot(() => ctx.isHost && HostControls({
         actions: [{ label: '🦌 Next race', onClick: () => this.nextRace() }],
@@ -224,9 +231,18 @@ export class ReindeerRace extends Game {
     ];
   }
 
+  backers(reindeerId) {
+    return Object.entries(this.bets())
+      .filter(([, bet]) => bet.reindeer === reindeerId)
+      .map(([playerId]) => this.ctx.player(playerId)?.avatar)
+      .filter(Boolean)
+      .join(' ');
+  }
+
   soundCues(prev, next) {
-    // The track plays its own countdown and hoofbeats.
-    return super.soundCues(prev, next).filter((cue) => !(cue === 'whoosh' && next.phase === 'race'));
+    // The track plays its own countdown, hooves and finish; the results only add the drinking glug.
+    if (next.phase === 'race' || prev.phase === 'race') return super.soundCues(prev, next).filter((cue) => cue === 'glug');
+    return super.soundCues(prev, next);
   }
 
   hostUpdate() {

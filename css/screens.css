@@ -366,17 +366,43 @@ html.is-tv {
   margin: var(--space-5);
 }
 
-.tv .race__track {
-  height: 6rem;
+.tv .race {
+  --gate-col: 3rem;
+  --finish-gap: 5.6rem;
+  --runner: 5.4rem;
 }
 
-.tv .race__runner {
-  width: 5.4rem;
-  height: 5.4rem;
-  font-size: 3.6rem;
+.tv .race__sky {
+  height: 8rem;
 }
 
-.tv .race__name {
+.tv .race__trees--far {
+  top: 3.4rem;
+  height: 4.6rem;
+}
+
+.tv .race__trees--near {
+  top: 4.6rem;
+  height: 3.4rem;
+}
+
+.tv .race__moon {
+  width: 3rem;
+  height: 3rem;
+}
+
+.tv .race__bib {
+  width: 1.6rem;
+  height: 1.6rem;
+  font-size: 1rem;
+}
+
+.tv .race__star {
+  top: -1.6rem;
+  font-size: 1.8rem;
+}
+
+.tv .race__standing {
   font-size: 1.2rem;
 }
 
@@ -384,8 +410,12 @@ html.is-tv {
   font-size: 2rem;
 }
 
-.tv .race__banner.is-countdown {
-  font-size: 3rem;
+.tv .race__countdown {
+  font-size: 10rem;
+}
+
+.tv .race__arch-banner {
+  font-size: 1.6rem;
 }
 
 .tv .winner-card__name {

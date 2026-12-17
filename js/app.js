@@ -2,6 +2,8 @@ import { isFirebaseConfigured } from './config/firebase-config.js';
 import { Router } from './core/Router.js';
 import { session } from './core/session.js';
 import { startClock } from './core/clock.js';
+import { sound } from './core/sound.js';
+import { startGarland, startSnow } from './core/fx.js';
 import { setRoomInUrl } from './core/urls.js';
 import { keepScreenAwake } from './core/wakeLock.js';
 import { RoomConnection, createRoom, isMember, isValidCode, joinRoom, normalizeCode } from './core/room.js';
@@ -60,6 +62,7 @@ class App {
 
   async host(profile) {
     session.update(profile);
+    sound.enableByDefault();
     const code = await createRoom(this.player);
     this.enter(code);
   }
@@ -106,4 +109,7 @@ class App {
   }
 }
 
+const isTv = new URLSearchParams(location.search).get('view') === 'screen';
+startSnow(document.querySelector('.snow'), isTv ? 70 : 28);
+startGarland(document.querySelector('.garland'), isTv ? 40 : 16);
 new App(document.getElementById('app')).start();

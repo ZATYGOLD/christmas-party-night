@@ -245,11 +245,7 @@
   font-size: 1.6rem;
 }
 
-.tv .team-score__points {
-  font-size: 2.6rem;
-}
-
-.tv .tally__row,
+.tv .tv .tally__row,
 .tv .feed__item,
 .tv .outcome__name,
 .tv .player-order__item {
@@ -346,4 +342,50 @@ html.is-tv {
   .tv__sidebar {
     position: static;
   }
+}
+
+.tv__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.tv__roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tv__roster-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4rem;
+  font-size: 1.8rem;
+}
+
+.tv__roster-player small {
+  max-width: 5rem;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-hint {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--color-gold);
+}
+
+.lobby-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: calc(var(--space-3) * -1);
+}
+
+.tv__sidebar .sound-toggle,
+.big-screen__players .sound-toggle {
+  align-self: flex-start;
 }

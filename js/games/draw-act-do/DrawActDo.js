@@ -3,7 +3,7 @@ import { h } from '../../core/dom.js';
 import { deadline, serverNow } from '../../core/clock.js';
 import { loadData } from '../../core/data.js';
 import { pick, shuffle } from '../../core/random.js';
-import { award, penalize } from '../../core/scoring.js';
+import { cheer, penalize } from '../../core/outcomes.js';
 import { isMatch } from '../../core/text.js';
 import { AnswerInput } from '../../components/AnswerInput.js';
 import { Button } from '../../components/Button.js';
@@ -19,6 +19,7 @@ import { WaitingStatus } from '../../components/WaitingStatus.js';
 import { Wheel } from '../../components/Wheel.js';
 
 const PERFORM_SECONDS = 60;
+const WHEEL_MS = 3500;
 const FEED_LENGTH = 6;
 const ANSWER_KEY = 'answer';
 const CATEGORIES = {
@@ -158,10 +159,11 @@ export class DrawActDo extends Game {
 
   renderReady(view) {
     const showPrompt = this.state.category === 'do' || this.isPerformer;
+    const animate = serverNow() - (this.state.spunAt ?? 0) < WHEEL_MS;
 
     return [
-      Wheel({ segments: WHEEL_SEGMENTS, resultId: this.state.category }),
-      h('div', { class: 'reveal-later stack' },
+      Wheel({ segments: WHEEL_SEGMENTS, resultId: this.state.category, animate }),
+      h('div', { class: animate ? 'reveal-later stack' : 'stack' },
         PromptCard({
           eyebrow: `${this.category.label} ${this.performerName()} will ${this.category.verb}…`,
           text: showPrompt ? this.prompt : '🤫 Top secret',
@@ -278,6 +280,15 @@ export class DrawActDo extends Game {
     ];
   }
 
+  soundCues(prev, next) {
+    const cues = super.soundCues(prev, next).filter((cue) => !(cue === 'whoosh' && next.phase === 'ready'));
+    const before = prev.handled ?? {};
+    const added = Object.entries(next.handled ?? {}).filter(([id]) => !before[id]).map(([, result]) => result);
+    if (added.includes('wrong')) cues.unshift('blip');
+    if (added.includes('correct')) cues.unshift('ding');
+    return cues;
+  }
+
   hostUpdate() {
     const { ctx } = this;
     if (this.addLateJoiners()) return;
@@ -320,9 +331,10 @@ export class DrawActDo extends Game {
       const item = data[category][index];
       const usedPatch = { ...(this.state.used ?? {}), [category]: fresh.length ? [...used, index] : [index] };
 
-      if (category === 'do') return { game: { phase: 'ready', category, challenge: item.text, used: usedPatch } };
+      const spunAt = serverNow();
+      if (category === 'do') return { game: { phase: 'ready', category, challenge: item.text, used: usedPatch, spunAt } };
       return {
-        game: { phase: 'ready', category, challenge: null, used: usedPatch },
+        game: { phase: 'ready', category, challenge: null, used: usedPatch, spunAt },
         secrets: {
           [this.performerId]: { prompt: item.text },
           [ANSWER_KEY]: { text: item.text, aliases: item.aliases ?? [] },
@@ -347,7 +359,7 @@ export class DrawActDo extends Game {
       const guesser = this.ctx.player(guess.playerId);
       return this.withOutcome(
         { ...patch, phase: 'result', headline: `${guesser?.name} guessed it!`, reveal: answer.text },
-        [award(guess.playerId, 2, 'Guessed it'), award(this.performerId, 2, 'Great performance')],
+        [cheer(guess.playerId, 'Guessed it'), cheer(this.performerId, 'Great performance')],
       );
     });
   }
@@ -368,7 +380,7 @@ export class DrawActDo extends Game {
       const passed = votes.filter((vote) => vote === 'pass').length >= votes.filter((vote) => vote === 'fail').length;
       return this.withOutcome(
         { phase: 'result', headline: passed ? 'Challenge passed! 🎉' : 'Challenge failed! 😬', reveal: this.state.challenge },
-        [passed ? award(this.performerId, 2, 'Passed the challenge') : penalize(this.performerId, 1, 'Failed the challenge')],
+        [passed ? cheer(this.performerId, 'Passed the challenge') : penalize(this.performerId, 2, 'Failed the challenge')],
       );
     });
   }

@@ -1,4 +1,6 @@
 import { h } from '../core/dom.js';
+import { sound } from '../core/sound.js';
+import { cue } from '../core/fx.js';
 
 const FIRST_DELAY = 60;
 const SLOWDOWN = 1.12;
@@ -14,13 +16,14 @@ export function Reel({ players, resultId, duration = 2600, animate = true }) {
     avatar.textContent = player.avatar;
     name.textContent = player.name;
   };
-  const land = () => {
+  const land = (withSound) => {
     if (result) show(result);
     el.classList.add('is-landed');
+    if (withSound) cue('land');
   };
 
   if (!animate || players.length < 2 || !result) {
-    land();
+    land(false);
     return el;
   }
 
@@ -28,8 +31,9 @@ export function Reel({ players, resultId, duration = 2600, animate = true }) {
   let delay = FIRST_DELAY;
   let elapsed = 0;
   const step = () => {
-    if (elapsed >= duration) return land();
+    if (elapsed >= duration) return land(true);
     show(players[index % players.length]);
+    sound.play('tick');
     index += 1;
     elapsed += delay;
     delay *= SLOWDOWN;

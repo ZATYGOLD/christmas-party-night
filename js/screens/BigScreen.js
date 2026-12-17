@@ -5,10 +5,13 @@ import { joinUrl } from '../core/urls.js';
 import { keepScreenAwake } from '../core/wakeLock.js';
 import { GameContext } from '../games/GameContext.js';
 import { GameStage } from '../games/GameStage.js';
+import { MODES } from '../games/registry.js';
+import { DRINKING_NOTE } from '../config/constants.js';
 import { ActiveRules } from '../components/ActiveRules.js';
 import { Card } from '../components/Card.js';
-import { Leaderboard } from '../components/Leaderboard.js';
 import { QrCode } from '../components/QrCode.js';
+import { SoundToggle } from '../components/SoundToggle.js';
+import { sound } from '../core/sound.js';
 
 export class BigScreen extends Screen {
   static layout = 'wide';
@@ -20,6 +23,9 @@ export class BigScreen extends Screen {
     this.onCleanup(() => connection.close());
     this.onCleanup(connection.subscribe((room) => this.update(room)));
     keepScreenAwake();
+    sound.enableByDefault();
+    this.soundToggle = SoundToggle();
+    this.knownPlayers = null;
     document.documentElement.classList.add('is-tv');
     this.onCleanup(() => document.documentElement.classList.remove('is-tv'));
   }
@@ -38,15 +44,21 @@ export class BigScreen extends Screen {
       return;
     }
 
+    const wasInLobby = this.stage.game === null && this.knownPlayers !== null;
     this.stage.reset();
-    this.render(this.renderLobby(room));
+    this.announceNewPlayers(room);
+    if (wasInLobby) this.renderQuietly(this.renderLobby(room));
+    else this.render(this.renderLobby(room));
   }
 
   renderGame(room) {
     const { view, entry } = this.stage;
     return h('div', { class: 'tv' },
       h('main', { class: 'tv__main' },
-        h('h1', { class: 'tv__title' }, entry.emoji, ' ', entry.title),
+        h('div', { class: 'tv__heading' },
+          h('h1', { class: 'tv__title' }, entry.emoji, ' ', entry.title),
+          h('span', { class: 'badge' }, MODES[entry.mode]),
+        ),
         this.stage.renderGame(),
       ),
       h('aside', { class: 'tv__sidebar' },
@@ -55,18 +67,25 @@ export class BigScreen extends Screen {
           h('p', { class: 'eyebrow' }, 'Scan to join'),
           h('p', { class: 'room-code' }, room.code),
         ),
+        this.soundToggle,
         view.slot(() => ActiveRules({ rules: this.ctx.houseRules })),
         h('section', { class: 'card stack' },
-          h('h2', { class: 'card__title' }, 'Scores'),
-          view.slot(() => Leaderboard({ players: this.ctx.players, compact: true })),
+          h('h2', { class: 'card__title' }, 'At the party'),
+          view.slot(() => h('div', { class: 'tv__roster' }, this.ctx.players.map((player) =>
+            h('span', { class: 'tv__roster-player', title: player.name }, player.avatar, h('small', {}, player.name))))),
         ),
       ),
     );
   }
 
+  announceNewPlayers(room) {
+    const ids = listPlayers(room).map((player) => player.id);
+    if (this.knownPlayers && ids.some((id) => !this.knownPlayers.includes(id))) sound.play('pop');
+    this.knownPlayers = ids;
+  }
+
   renderLobby(room) {
     const players = listPlayers(room);
-    const drinkingMode = Boolean(room.settings?.drinkingMode);
 
     return h('div', { class: 'big-screen' },
       Card({ className: 'big-screen__join' },
@@ -74,8 +93,7 @@ export class BigScreen extends Screen {
         QrCode({ text: joinUrl(room.code) }),
         h('p', { class: 'eyebrow' }, 'Scan to join · Room code'),
         h('p', { class: 'room-code room-code--xl' }, room.code),
-        h('span', { class: cx('badge', drinkingMode ? 'badge--red' : 'badge--gold') },
-          drinkingMode ? '🍺 Drinking Mode' : '🏆 Points only'),
+        h('span', { class: 'badge badge--red' }, `🍺 ${DRINKING_NOTE}`),
       ),
       h('section', { class: 'big-screen__players' },
         h('h2', {}, `${players.length} ${players.length === 1 ? 'player' : 'players'} at the party`),
@@ -87,7 +105,9 @@ export class BigScreen extends Screen {
             player.phoneFree && h('span', { class: 'badge' }, '📵 No phone'),
           ),
         )),
+        h('p', { class: 'tv-hint' }, '✍️ While you wait: write your own “most likely to…” and truth questions on your phone!'),
         h('p', { class: 'muted' }, 'Waiting for the host to pick a game…'),
+        this.soundToggle,
       ),
     );
   }

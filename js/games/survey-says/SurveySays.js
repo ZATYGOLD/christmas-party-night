@@ -2,7 +2,7 @@ import { Game } from '../Game.js';
 import { h, cx } from '../../core/dom.js';
 import { loadData } from '../../core/data.js';
 import { sample, shuffle } from '../../core/random.js';
-import { award, penalize } from '../../core/scoring.js';
+import { cheer, penalize } from '../../core/outcomes.js';
 import { isMatch } from '../../core/text.js';
 import { AnswerInput } from '../../components/AnswerInput.js';
 import { HostControls } from '../../components/HostControls.js';
@@ -32,7 +32,7 @@ export class SurveySays extends Game {
     const players = shuffle(ctx.onlinePlayers).map((player) => player.id);
     const teams = { a: players.filter((_, i) => i % 2 === 0), b: players.filter((_, i) => i % 2 === 1) };
     const boards = sample(await loadData('survey-says'), BOARDS);
-    return { game: { ...SurveySays.boardState(0), boards, teams, teamScores: { a: 0, b: 0 } } };
+    return { game: { ...SurveySays.boardState(0), boards, teams } };
   }
 
   static boardState(round) {
@@ -42,7 +42,6 @@ export class SurveySays extends Game {
       control: round % 2 === 0 ? 'a' : 'b',
       revealed: null,
       strikes: 0,
-      bank: 0,
       handled: null,
       winner: null,
       outcome: null,
@@ -73,18 +72,17 @@ export class SurveySays extends Game {
   render(view) {
     return [
       PromptCard({ eyebrow: `Board ${this.round + 1} of ${this.state.boards.length}`, text: this.board.question }),
-      view.slot(() => this.renderScores()),
+      view.slot(() => this.renderTeams()),
       view.slot(() => this.renderBoard()),
       this.phase === 'result' ? this.renderResult(view) : this.renderPlay(view),
     ];
   }
 
-  renderScores() {
-    const { teamScores, control } = this.state;
+  renderTeams() {
+    const { control } = this.state;
     return h('div', { class: 'team-scores' }, Object.keys(TEAMS).map((team) =>
       h('div', { class: cx('team-score', team === this.guessingTeam && this.phase !== 'result' && 'is-active', team === this.myTeam && 'is-mine') },
         h('span', { class: 'team-score__name' }, teamLabel(team)),
-        h('span', { class: 'team-score__points' }, teamScores?.[team] ?? 0),
         h('span', { class: 'team-score__members' }, this.state.teams[team].map((id) => this.ctx.player(id)?.avatar).filter(Boolean).join(' ')),
         team === this.myTeam && h('span', { class: 'badge' }, 'Your team'),
         team === control && this.phase === 'board' && h('span', { class: 'badge badge--gold' }, 'Guessing'),
@@ -105,7 +103,6 @@ export class SurveySays extends Game {
       }),
       h('div', { class: 'survey-board__footer' },
         h('span', { class: 'strikes' }, '❌'.repeat(this.state.strikes ?? 0) || 'No strikes'),
-        h('span', { class: 'muted small' }, `Bank: ${this.state.bank ?? 0}`),
       ),
     );
   }
@@ -114,7 +111,7 @@ export class SurveySays extends Game {
     const { ctx } = this;
     const team = this.guessingTeam;
     const banner = this.phase === 'steal'
-      ? PromptCard({ eyebrow: '⚡ Steal!', text: `${teamLabel(team)} gets ONE guess to steal the bank.` })
+      ? PromptCard({ eyebrow: '⚡ Steal!', text: `${teamLabel(team)} gets ONE guess to steal the board.` })
       : PromptCard({ eyebrow: 'Guessing now', text: teamLabel(team), detail: 'Name an answer on the board. Each miss is a strike (drink 1 each)!' });
 
     const input = AnswerInput({
@@ -194,6 +191,16 @@ export class SurveySays extends Game {
     return true;
   }
 
+  soundCues(prev, next) {
+    const cues = super.soundCues(prev, next).filter((cue) => cue !== 'whoosh');
+    const before = prev.handled ?? {};
+    const added = Object.entries(next.handled ?? {}).filter(([id]) => !before[id]).map(([, result]) => result);
+    if (added.includes('correct')) cues.unshift('ding');
+    if (added.some((result) => result === 'strike' || result === 'wrong')) cues.unshift('buzz');
+    if (prev.phase !== 'steal' && next.phase === 'steal') cues.push('whoosh');
+    return cues;
+  }
+
   hostUpdate() {
     if (this.assignLateJoiners()) return;
     if (this.phase === 'result') return;
@@ -216,18 +223,17 @@ export class SurveySays extends Game {
       const matchIndex = answers.findIndex((answer) => isMatch(guess.text, [answer.text, ...(answer.aliases ?? [])]));
       const isNew = matchIndex >= 0 && !this.isRevealed(matchIndex);
       const revealed = answers.map((_, index) => index === matchIndex || this.isRevealed(index));
-      const bank = (this.state.bank ?? 0) + (isNew ? answers[matchIndex].points : 0);
 
       if (this.phase === 'steal') {
         const winner = isNew ? team : this.state.control;
-        return this.finishBoard({ ...base, revealed, bank, handled: mark(isNew ? 'correct' : 'wrong') }, winner, !isNew);
+        return this.finishBoard({ ...base, revealed, handled: mark(isNew ? 'correct' : 'wrong') }, winner, !isNew);
       }
 
       if (matchIndex >= 0 && !isNew) return { game: { ...base, handled: mark('repeat') } };
 
       if (isNew) {
         const allRevealed = answers.every((_, index) => revealed[index]);
-        const patch = { ...base, revealed, bank, handled: mark('correct') };
+        const patch = { ...base, revealed, handled: mark('correct') };
         return allRevealed ? this.finishBoard(patch, team, false) : { game: patch };
       }
 
@@ -238,13 +244,13 @@ export class SurveySays extends Game {
   }
 
   finishBoard(patch, winner, stealFailed) {
-    const { teams, control, teamScores } = this.state;
+    const { teams, control } = this.state;
     const loser = otherTeam(winner);
     const stealTeam = otherTeam(control);
     const strikes = patch.strikes ?? this.state.strikes ?? 0;
 
     const entries = [
-      ...teams[winner].map((id) => award(id, 3, 'Won the board')),
+      ...teams[winner].map((id) => cheer(id, 'Won the board')),
       ...teams[loser].map((id) => penalize(id, 2, 'Lost the board')),
       ...(strikes ? teams[control].map((id) => penalize(id, strikes, `${strikes} strike${strikes === 1 ? '' : 's'}`)) : []),
       ...(stealFailed ? teams[stealTeam].map((id) => penalize(id, 1, 'Missed the steal')) : []),
@@ -254,7 +260,6 @@ export class SurveySays extends Game {
       ...patch,
       phase: 'result',
       winner,
-      teamScores: { ...teamScores, [winner]: (teamScores?.[winner] ?? 0) + patch.bank },
     }, entries);
   }
 

@@ -432,12 +432,6 @@
   font-size: 0.9rem;
 }
 
-.team-score__points {
-  font-size: 1.8rem;
-  font-weight: 800;
-  color: var(--color-gold);
-}
-
 .survey-board {
   display: flex;
   flex-direction: column;
@@ -583,77 +577,6 @@
   border-color: var(--color-gold);
 }
 
-/* Leaderboard */
-.leaderboard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.leaderboard__row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.leaderboard__row.is-first {
-  background: rgba(242, 193, 78, 0.15);
-  border-color: var(--color-gold);
-}
-
-.leaderboard__row.is-me {
-  outline: 2px solid rgba(255, 255, 255, 0.35);
-}
-
-.leaderboard__rank {
-  min-width: 2ch;
-  color: var(--color-muted);
-  font-weight: 800;
-}
-
-.leaderboard__avatar {
-  font-size: 1.8rem;
-}
-
-.leaderboard__name {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  font-weight: 800;
-}
-
-.leaderboard__award {
-  color: var(--color-gold);
-  font-size: 0.85rem;
-}
-
-.leaderboard__score {
-  font-size: 1.4rem;
-  font-weight: 800;
-}
-
-.game-header__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.invite-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
 
 /* Players without phones */
 .proxy-panel {
@@ -690,18 +613,6 @@
 .team-score__members {
   font-size: 1.1rem;
   letter-spacing: 0.1em;
-}
-
-.leaderboard--compact .leaderboard__row {
-  padding: var(--space-2) var(--space-3);
-}
-
-.leaderboard--compact .leaderboard__avatar {
-  font-size: 1.3rem;
-}
-
-.leaderboard--compact .leaderboard__score {
-  font-size: 1.1rem;
 }
 
 /* Santa's Roulette */
@@ -756,4 +667,22 @@
 .twist-card__coin {
   font-size: 1.5rem;
   font-weight: 800;
+}
+
+.game-card__mode--team {
+  background: rgba(79, 191, 127, 0.2);
+  color: #8fe3b3;
+}
+
+.game-card__mode--group {
+  background: rgba(242, 193, 78, 0.18);
+  color: var(--color-gold);
+}
+
+.game-header__mode {
+  align-self: flex-start;
+}
+
+.outcome__row.is-cheering .outcome__name::after {
+  content: ' 🎉';
 }

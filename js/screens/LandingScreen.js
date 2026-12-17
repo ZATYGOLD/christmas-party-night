@@ -27,7 +27,7 @@ export class LandingScreen extends Screen {
       h('header', { class: 'hero' },
         h('p', { class: 'hero__emoji', 'aria-hidden': 'true' }, '🎄✨🎁'),
         h('h1', { class: 'title' }, 'Christmas Party Night'),
-        h('p', { class: 'muted' }, 'Six festive games. One phone each.'),
+        h('p', { class: 'muted' }, 'Five festive party games. Phones optional.'),
       ),
       Card({ as: 'form', onsubmit: (event) => { event.preventDefault(); this.submit('join'); } },
         Field({ label: 'Your name', control: this.renderNameInput() }),

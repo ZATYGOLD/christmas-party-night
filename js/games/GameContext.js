@@ -1,4 +1,3 @@
-import { increment } from '../core/firebase.js';
 import { listPlayers } from '../core/room.js';
 import { serverNow } from '../core/clock.js';
 import { findGame } from './registry.js';
@@ -30,10 +29,6 @@ export class GameContext {
 
   get isHost() {
     return this.connection.isHost;
-  }
-
-  get drinkingMode() {
-    return Boolean(this.room?.settings?.drinkingMode);
   }
 
   get players() {
@@ -121,7 +116,7 @@ export class GameContext {
     return this.connection.push(path, value);
   }
 
-  commit({ game, replaceGame, scores, secrets, clearInputs, extra = {} }) {
+  commit({ game, replaceGame, secrets, clearInputs, extra = {} }) {
     const patch = { ...extra };
     if (replaceGame) patch.game = clean(replaceGame);
     for (const [key, value] of Object.entries(game ?? {})) {
@@ -129,9 +124,6 @@ export class GameContext {
     }
     if (secrets !== undefined) patch.secrets = secrets && clean(secrets);
     if (clearInputs) patch.inputs = null;
-    for (const [playerId, delta] of Object.entries(scores ?? {})) {
-      if (this.room?.players?.[playerId]) patch[`players/${playerId}/score`] = increment(delta);
-    }
     return this.connection.write(patch);
   }
 
@@ -155,9 +147,4 @@ export class GameContext {
     return this.connection.write({ game: null, secrets: null, inputs: null, drawing: null });
   }
 
-  resetScores() {
-    const patch = {};
-    for (const player of this.players) patch[`players/${player.id}/score`] = 0;
-    return this.connection.write(patch);
-  }
 }

@@ -3,7 +3,7 @@ import { h } from '../../core/dom.js';
 import { deadline, serverNow } from '../../core/clock.js';
 import { loadData } from '../../core/data.js';
 import { pick, shuffle } from '../../core/random.js';
-import { award, penalize } from '../../core/scoring.js';
+import { cheer, penalize } from '../../core/outcomes.js';
 import { isMatch } from '../../core/text.js';
 import { countVotes, tallyRows, topVoted } from '../votes.js';
 import { AnswerInput } from '../../components/AnswerInput.js';
@@ -258,7 +258,7 @@ export class WhosTheElf extends Game {
       PromptCard({
         eyebrow: 'Caught!',
         text: `${names} ${caught.length === 1 ? 'is' : 'are'} the Elf!`,
-        detail: 'One guess at the secret word to win back 2 points.',
+        detail: 'One guess at the secret word. Get it right and they don’t drink!',
         size: 'large',
       }),
       Countdown({ endsAt: this.state.endsAt, duration: GUESS_SECONDS }),
@@ -364,38 +364,35 @@ export class WhosTheElf extends Game {
     const { word, aliases } = this.ctx.hostSecret(ANSWER_KEY);
     const guesses = this.ctx.inputs('guess');
     const escaped = elves.filter((id) => !caught.includes(id));
+    const savedByGuess = caught.filter((id) => guesses[id] && isMatch(guesses[id], [word, ...aliases]));
 
-    const guessedWord = caught.filter((id) => guesses[id] && isMatch(guesses[id], [word, ...aliases]))
-      .map((id) => award(id, 2, 'Guessed the word'));
-
-    const entries = this.state.duel
-      ? [...this.duelEntries(elves, caught, escaped), ...guessedWord]
-      : [...this.groupEntries(elves, caught, escaped, accused), ...guessedWord];
+    const entries = [
+      ...(this.state.duel ? this.duelEntries(elves) : this.groupEntries(elves, caught, accused)),
+      ...caught.map((id) => (savedByGuess.includes(id)
+        ? cheer(id, 'Caught, but guessed the word!')
+        : penalize(id, this.state.duel ? 2 : 3, 'Caught being the Elf'))),
+      ...escaped.map((id) => cheer(id, 'Escaped as the Elf')),
+    ];
 
     return this.withOutcome({ phase: 'result', word, elves, counts, accused, caught }, entries);
   }
 
-  duelEntries(elves, caught, escaped) {
+  duelEntries(elves) {
     const votes = this.ctx.inputs('vote');
     const helpers = this.state.order.filter((id) => !elves.includes(id) && votes[id]);
-    return [
-      ...helpers.map((id) => {
-        const truth = elves.includes(this.opponent(id)) ? 'elf' : 'clear';
-        return votes[id] === truth ? award(id, 2, 'Called it') : penalize(id, 1, 'Got fooled');
-      }),
-      ...caught.map((id) => penalize(id, 2, 'Caught being the Elf')),
-      ...escaped.map((id) => award(id, 3, 'Escaped as the Elf')),
-    ];
+    return helpers.map((id) => {
+      const truth = elves.includes(this.opponent(id)) ? 'elf' : 'clear';
+      return votes[id] === truth ? cheer(id, 'Called it') : penalize(id, 1, 'Got fooled');
+    });
   }
 
-  groupEntries(elves, caught, escaped, accused) {
+  groupEntries(elves, caught, accused) {
     const helpers = this.state.order.filter((id) => !elves.includes(id));
     const wronglyAccused = accused.filter((id) => !elves.includes(id));
     return [
-      ...caught.map((id) => penalize(id, 3, 'Caught being the Elf')),
-      ...escaped.map((id) => award(id, 3, 'Escaped as the Elf')),
-      ...helpers.map((id) => (caught.length ? award(id, 1, 'Caught an Elf') : penalize(id, 1, 'The Elf escaped'))),
+      ...(caught.length ? [] : helpers.map((id) => penalize(id, 1, 'The Elf escaped'))),
       ...wronglyAccused.map((id) => penalize(id, 1, 'Wrongly accused')),
     ];
   }
+
 }

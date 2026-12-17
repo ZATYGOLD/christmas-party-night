@@ -2,11 +2,11 @@ import { h } from '../core/dom.js';
 import { MAX_ANSWER_LENGTH } from '../config/constants.js';
 
 // onSubmit(text) may return a message to show under the input.
-export function AnswerInput({ placeholder, buttonLabel = 'Send', onSubmit }) {
+export function AnswerInput({ placeholder, buttonLabel = 'Send', maxLength = MAX_ANSWER_LENGTH, onSubmit }) {
   const input = h('input', {
     class: 'input',
     placeholder,
-    maxLength: MAX_ANSWER_LENGTH,
+    maxLength,
     autocomplete: 'off',
     enterKeyHint: 'send',
   });

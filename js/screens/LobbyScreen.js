@@ -2,8 +2,9 @@ import { Screen } from '../core/Screen.js';
 import { View } from '../core/View.js';
 import { h } from '../core/dom.js';
 import { RoomError, listPlayers } from '../core/room.js';
+import { PROMPT_TYPES, cleanNaughtyPrompt, cleanTruth } from '../core/prompts.js';
 import { joinUrl, screenUrl } from '../core/urls.js';
-import { MAX_PLAYERS, MIN_PLAYERS } from '../config/constants.js';
+import { DRINKING_NOTE, MAX_PLAYERS, MIN_PLAYERS } from '../config/constants.js';
 import { GAMES } from '../games/registry.js';
 import { GameError } from '../games/GameContext.js';
 import { ActiveRules } from '../components/ActiveRules.js';
@@ -12,11 +13,10 @@ import { Button } from '../components/Button.js';
 import { Card } from '../components/Card.js';
 import { GameCard } from '../components/GameCard.js';
 import { PlayerList } from '../components/PlayerList.js';
+import { PromptForm } from '../components/PromptForm.js';
+import { SoundToggle } from '../components/SoundToggle.js';
 import { QrCode } from '../components/QrCode.js';
-import { Toggle } from '../components/Toggle.js';
 import { showToast } from '../components/Toast.js';
-
-const DRINKING_NOTE = 'Sips, never shots. Any drink counts.';
 
 export class LobbyScreen extends Screen {
   mount() {
@@ -53,13 +53,16 @@ export class LobbyScreen extends Screen {
     const { view } = this;
     return [
       view.slot(() => this.renderHeader()),
+      h('div', { class: 'lobby-tools' }, SoundToggle()),
       view.slot(() => ActiveRules({ rules: this.app.ctx.houseRules })),
       view.slot(() => this.renderInvite()),
       Card({ title: 'Players' },
         view.slot(() => this.renderPlayers(isHost)),
         isHost && AddPlayerForm({ onAdd: (player) => this.addPhoneFreePlayer(player) }),
       ),
-      view.slot(() => this.renderHouseRules(isHost)),
+      this.renderDrinkingNote(),
+      PromptForm({ onAdd: (type, text) => this.addPrompt(type, text) }),
+      view.slot(() => this.renderPromptCount()),
       this.renderGames(isHost),
       this.renderFooter(isHost),
     ];
@@ -109,26 +112,27 @@ export class LobbyScreen extends Screen {
     ];
   }
 
-  renderHouseRules(isHost) {
-    const drinkingMode = Boolean(this.room.settings?.drinkingMode);
+  renderPromptCount() {
+    const count = Object.keys(this.room.prompts ?? {}).length;
+    return count > 0 && h('p', { class: 'muted small center' }, `🎁 ${count} guest prompt${count === 1 ? '' : 's'} added so far`);
+  }
 
-    if (isHost) {
-      return Card({ title: 'House rules' },
-        Toggle({
-          label: '🍺 Drinking Mode',
-          description: `Penalties are sips instead of lost points. ${DRINKING_NOTE}`,
-          checked: drinkingMode,
-          onChange: (value) => this.connection.updateSettings({ drinkingMode: value }),
-        }),
-      );
+  async addPrompt(type, text) {
+    const cleaned = type === PROMPT_TYPES.naughty ? cleanNaughtyPrompt(text) : cleanTruth(text);
+    if (cleaned.length < 3) return 'Write a bit more!';
+    try {
+      await this.connection.addPrompt(type, cleaned);
+      return null;
+    } catch (error) {
+      console.error(error);
+      return 'Could not add it. Try again.';
     }
+  }
 
-    return Card({ title: 'House rules' },
-      h('div', { class: 'house-rule' },
-        h('span', { class: 'house-rule__emoji' }, drinkingMode ? '🍺' : '🏆'),
-        h('span', {}, drinkingMode ? 'Drinking Mode is on' : 'Points only tonight'),
-      ),
-      drinkingMode && h('p', { class: 'muted small' }, DRINKING_NOTE),
+  renderDrinkingNote() {
+    return h('div', { class: 'house-rule' },
+      h('span', { class: 'house-rule__emoji' }, '🍺'),
+      h('span', { class: 'muted small' }, DRINKING_NOTE),
     );
   }
 
@@ -149,7 +153,6 @@ export class LobbyScreen extends Screen {
     }
 
     return h('div', { class: 'lobby-footer' },
-      Button({ label: '🏆 Show final scores', onClick: () => this.selectGame({ id: 'finale', ready: true }) }),
       Button({
         label: '📺 Open TV view',
         variant: 'secondary',
@@ -172,7 +175,6 @@ export class LobbyScreen extends Screen {
   }
 
   async selectGame(game) {
-    if (!game.ready) return showToast(`${game.emoji} ${game.title} is coming soon!`);
     if (this.starting) return;
     this.starting = true;
     try {

@@ -1,7 +1,8 @@
 import { Game } from '../Game.js';
 import { loadData } from '../../core/data.js';
-import { sample } from '../../core/random.js';
-import { award, penalize } from '../../core/scoring.js';
+import { sample, shuffle } from '../../core/random.js';
+import { PROMPT_TYPES, guestPrompts } from '../../core/prompts.js';
+import { penalize } from '../../core/outcomes.js';
 import { countVotes, tallyRows, topVoted } from '../votes.js';
 import { PromptCard } from '../../components/PromptCard.js';
 import { VotePanel, playerOptions } from '../../components/VotePanel.js';
@@ -12,12 +13,14 @@ import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerStatus } from '../../components/PlayerStatus.js';
 
 const ROUNDS = 8;
+const MAX_ROUNDS = 15;
 const MAX_PENALTY = 3;
 
 export class NaughtyList extends Game {
-  static async setup() {
-    const prompts = sample(await loadData('naughty-list'), ROUNDS);
-    return { game: { phase: 'vote', prompts } };
+  static async setup(ctx) {
+    const guest = shuffle(guestPrompts(ctx.room, PROMPT_TYPES.naughty)).slice(0, MAX_ROUNDS).map((text) => ({ text, guest: true }));
+    const fill = sample(await loadData('naughty-list'), Math.max(0, ROUNDS - guest.length)).map((text) => ({ text }));
+    return { game: { phase: 'vote', prompts: shuffle([...guest, ...fill]) } };
   }
 
   get prompt() {
@@ -35,7 +38,8 @@ export class NaughtyList extends Game {
   promptCard() {
     return PromptCard({
       eyebrow: `Prompt ${this.round + 1} of ${this.state.prompts.length}`,
-      text: `Who is most likely to ${this.prompt}?`,
+      text: `Who is most likely to ${this.prompt.text}?`,
+      detail: this.prompt.guest && '✍️ Written by someone here',
       size: 'large',
     });
   }
@@ -100,6 +104,12 @@ export class NaughtyList extends Game {
     ];
   }
 
+  soundCues(prev, next) {
+    const cues = super.soundCues(prev, next);
+    if (prev.round !== next.round) cues.push('pop');
+    return cues;
+  }
+
   hostUpdate() {
     if (this.phase !== 'vote') return;
     const voters = Object.keys(this.ctx.inputs(this.voteKey));
@@ -112,12 +122,7 @@ export class NaughtyList extends Game {
       const votes = this.ctx.inputs(this.voteKey);
       const counts = countVotes(votes);
       const { max, ids: winners } = topVoted(counts);
-      const entries = [
-        ...winners.map((id) => penalize(id, Math.min(max, MAX_PENALTY), 'Most votes')),
-        ...Object.entries(votes)
-          .filter(([, target]) => winners.includes(target))
-          .map(([voter]) => award(voter, 1, 'Voted with the crowd')),
-      ];
+      const entries = winners.map((id) => penalize(id, Math.min(max, MAX_PENALTY), `${max} vote${max === 1 ? '' : 's'}`));
       return this.withOutcome({ phase: 'reveal', counts, winners }, entries);
     });
   }

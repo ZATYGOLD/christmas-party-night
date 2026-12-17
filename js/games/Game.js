@@ -1,4 +1,3 @@
-import { scoreDeltas } from '../core/scoring.js';
 import { MIN_PLAYERS } from '../config/constants.js';
 import { ProxyPanel } from '../components/ProxyPanel.js';
 
@@ -47,6 +46,16 @@ export class Game {
 
   hostUpdate() {}
 
+  // Sounds to play when the shared game state changes from prev to next.
+  soundCues(prev, next) {
+    const cues = [];
+    if (prev.phase !== next.phase) cues.push('whoosh');
+    if (!prev.outcome && next.outcome) {
+      cues.push(next.outcome.entries?.some((entry) => entry.penalty > 0) ? 'glug' : 'fanfare');
+    }
+    return cues;
+  }
+
   // Runs one host write per game step, however often room updates or ticks call it.
   async transition(build) {
     const key = this.transitionKey();
@@ -62,11 +71,7 @@ export class Game {
   }
 
   withOutcome(game, entries) {
-    const { drinkingMode } = this.ctx;
-    return {
-      game: { ...game, outcome: { entries, drinkingMode } },
-      scores: scoreDeltas(entries, drinkingMode),
-    };
+    return { game: { ...game, outcome: { entries } } };
   }
 
   // Host-only controls for players without phones. rowFor(player) returns { control, status }.

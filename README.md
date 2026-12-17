@@ -1,31 +1,35 @@
 # 🎄 Christmas Party Night
 
-A phone-based Christmas party game for 5–10 adults. The host creates a room, guests scan a QR code, and everyone plays on their own phone. An optional TV view shows the room code and players on a big screen.
+A Christmas drinking-game night for 2–12 adults, made to pass the time (no scores, no winners). The host creates a room, guests scan a QR code and play on their phones, and a TV view shows everything on the big screen. Guests without phones can play too.
+
+Sips, never shots. Any drink counts.
 
 ## Games
 
-Every game works with **2 to 12 players**.
+| Game | Type | How it works |
+| --- | --- | --- |
+| 🎁 Naughty List | 🎉 Group | Everyone votes on "Who is most likely to…" (you can vote for yourself). Most votes drinks 1 per vote, up to 3. |
+| 📋 Survey Says | 👥 Teams | Two teams guess the top 5 answers (1 vs 1 with 2 players). 3 strikes and the other team can steal the board. Losers drink 2, plus 1 per strike. |
+| 🧝 Who's the Elf? | 🙋 Individual | Everyone gets the secret word except the Elf (2 Elves at 8+ players). Say one-word clues, then vote. A caught Elf drinks 3 unless they guess the word. **With 2 players** it's a duel: one of you might be the Elf, or nobody is. |
+| 🎰 Santa's Roulette | 🙋 Individual | Anyone taps Spin: a reel lands on someone (everyone gets picked before anyone is picked twice), then a twist card flips: drink, pick a buddy, gift your sips, Rudolph's Revenge, coin flip, Elf Challenge, Truth or Drink, make a house rule, the Grinch steals the rules… |
+| 🎨 Draw, Act or Do | 🙋 Individual | Spin the wheel: draw on your phone (it appears live on everyone's screen), act it out, or complete a challenge in 60 seconds. |
 
-| Game | How it works |
-| --- | --- |
-| 🎁 Naughty List | Everyone votes on "Who is most likely to…" (you can vote for yourself). Most votes drinks 1 per vote (max 3); voting with the crowd earns a point. |
-| 🧝 Who's the Elf? | Everyone gets the secret word except the Elf (2 Elves at 8+ players). Say one-word clues, then vote. A caught Elf gets one guess at the word. **With 2 players** it's a duel: one of you might be the Elf, or nobody is, and each player calls it. |
-| 🎶 Emoji Carols | Guess the Christmas song or movie from emojis. 3 / 2 / 1 points by speed; misses drink 1; the fastest player gives 2 sips. |
-| 📋 Survey Says | Two teams guess the top 5 answers (1 vs 1 with 2 players). 3 strikes and the other team can steal the bank. Losers drink 2, plus 1 per strike. |
-| 🎰 Santa's Roulette | Anyone taps Spin: a reel lands on a random person (everyone gets picked before anyone is picked twice), then a twist card flips: drink, pick a buddy, gift your sips, Rudolph's Revenge, coin flip, Elf Challenge, Truth or Drink, make a house rule, the Grinch steals the rules… |
-| 🎨 Draw, Act or Do | Spin the wheel: draw on your phone (it appears live on everyone's screen), act it out, or complete a challenge in 60 seconds. |
-| 🏆 Final Scores | Crowns the **Head Elf** and hands out the **Lump of Coal**. |
+## Guest-written prompts
 
-**Drinking Mode** (host toggle in the lobby): penalties become sips instead of lost points. Sips, never shots, and any drink counts.
+In the lobby everyone can write their own **"Who is most likely to…"** prompts and **truth questions**. They're mixed into Naughty List and Santa's Roulette's Truth or Drink. Inside jokes welcome.
+
+## Sound and animations
+
+Festive sounds are generated in the browser (no files to download): sleigh bells when a game starts, ticking reels and wheels, dings for right answers, buzzers for strikes, a glug when someone has to drink. Sound is on by default on the TV and the host's phone; any phone can turn it on or off with the **🔊 Sound** button. Browsers need one tap on the page before they'll play sound. The look includes falling snow, a twinkling light garland and emoji bursts on big moments (turned off automatically if the device asks for reduced motion).
 
 ## TV view
 
-In the lobby the host taps **📺 Open TV view** (or opens `…/?room=CODE&view=screen` on any laptop or smart TV browser). The TV follows every game live: prompts, emoji puzzles, the Survey Says board, live drawings, who has voted or answered, results, plus the join QR code, house rules and scoreboard in a sidebar. Secret cards and drawing prompts never appear on the TV. It's the best way to include people playing without phones.
+In the lobby the host taps **📺 Open TV view** (or opens `…/?room=CODE&view=screen` on any laptop or smart TV browser). The TV follows every game live: prompts, the Survey Says board, the roulette reel, live drawings, who has voted or answered and who drinks, plus the join QR code, house rules and everyone at the party in a sidebar. Secret cards and drawing prompts never appear on the TV. It's the best way to include people playing without phones.
 
 ## Mixed groups
 
-- **Join any time.** Tap **➕ Invite** on any game screen to show the QR code. Newcomers jump straight into Naughty List and Emoji Carols, get added to the smaller Survey Says team and the end of the Draw, Act or Do turn order, and are dealt into the next round of Who's the Elf?.
-- **Players without phones.** In the lobby the host taps **📵 Add a player without a phone**. They get a score and can be voted for. During games the host's phone shows a **Players without phones** card: ask them out loud, then tap their vote or answer for them. For secret cards (Who's the Elf?, Draw, Act or Do prompts) the host passes their phone over. Phone-free performers draw on paper.
+- **Join any time.** Tap **➕ Invite** on any game screen to show the QR code. Newcomers jump straight into Naughty List and Santa's Roulette, get added to the smaller Survey Says team and the end of the Draw, Act or Do turn order, and are dealt into the next round of Who's the Elf?.
+- **Players without phones.** In the lobby the host taps **📵 Add a player without a phone**. They can be voted for and picked like anyone else. During games the host's phone shows a **Players without phones** card: ask them out loud, then tap their vote or answer for them. For secret cards (Who's the Elf?, Draw, Act or Do prompts) the host passes their phone over. Phone-free performers draw on paper.
 
 ## Setup
 
@@ -74,7 +78,7 @@ database.rules.json Firebase Realtime Database security rules
 
 - **Components** are functions that take a props object and return a DOM element.
 - **Screens** extend `Screen`, render with `this.render(...)` and register cleanups with `this.onCleanup(...)`.
-- **Room data** lives at `rooms/{CODE}` in Firebase: `players`, `settings`, `game` (public state), `secrets` (per-player hidden info), `inputs` (votes and answers), `rules` (house rules) and `drawing`.
+- **Room data** lives at `rooms/{CODE}` in Firebase: `players`, `settings`, `game` (public state), `secrets` (per-player hidden info), `inputs` (votes and answers), `rules` (house rules), `prompts` (guest-written prompts) and `drawing`.
 - **Games** extend `Game`. The static `setup()` builds the starting state; `render(view)` builds the current phase, using `view.slot()` for parts that update live; `hostUpdate()` runs only on the host's phone and advances the game with `transition()`.
 - **The host's phone runs the game.** Keep it open (the screen is kept awake automatically). Other phones only send votes, answers and drawings.
 - No build step: plain ES modules, served as-is by GitHub Pages.

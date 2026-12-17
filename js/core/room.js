@@ -1,5 +1,5 @@
 import { db, ref, get, set, push, update, remove, onValue, onDisconnect, runTransaction } from './firebase.js';
-import { DEFAULT_SETTINGS, MAX_PLAYERS, ROOM_CODE_LENGTH } from '../config/constants.js';
+import { MAX_PLAYERS, ROOM_CODE_LENGTH } from '../config/constants.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const MAX_CODE_ATTEMPTS = 8;
@@ -32,7 +32,6 @@ function createRoomData(code, hostId) {
     code,
     hostId,
     createdAt: Date.now(),
-    settings: { ...DEFAULT_SETTINGS },
   };
 }
 
@@ -65,7 +64,6 @@ export async function joinRoom(code, player) {
     avatar: player.avatar,
     online: true,
     joinedAt: existing?.joinedAt ?? Date.now(),
-    score: existing?.score ?? 0,
   });
 }
 
@@ -127,10 +125,6 @@ export class RoomConnection {
     return player?.name ? { id: this.playerId, ...player } : null;
   }
 
-  updateSettings(patch) {
-    return update(roomRef(this.code, 'settings'), patch);
-  }
-
   write(patch) {
     return update(roomRef(this.code), patch);
   }
@@ -152,8 +146,11 @@ export class RoomConnection {
       online: true,
       phoneFree: true,
       joinedAt: Date.now(),
-      score: 0,
     });
+  }
+
+  addPrompt(type, text) {
+    return push(roomRef(this.code, 'prompts'), { type, text, by: this.playerId, at: Date.now() });
   }
 
   removePlayer(playerId) {

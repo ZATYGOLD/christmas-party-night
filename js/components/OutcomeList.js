@@ -1,7 +1,7 @@
-import { h } from '../core/dom.js';
-import { groupEntries, penaltyLabel, pointsLabel } from '../core/scoring.js';
+import { h, cx } from '../core/dom.js';
+import { groupEntries, sipsLabel } from '../core/outcomes.js';
 
-export function OutcomeList({ outcome, ctx, title = 'Results' }) {
+export function OutcomeList({ outcome, ctx, title = 'Who drinks?' }) {
   const groups = groupEntries(outcome?.entries).filter((group) => ctx.player(group.playerId));
   if (!groups.length) return null;
 
@@ -9,16 +9,14 @@ export function OutcomeList({ outcome, ctx, title = 'Results' }) {
     h('h2', { class: 'card__title' }, title),
     h('ul', { class: 'outcome__list' }, groups.map((group) => {
       const player = ctx.player(group.playerId);
-      return h('li', { class: 'outcome__row' },
+      return h('li', { class: cx('outcome__row', group.penalty > 0 ? 'is-drinking' : 'is-cheering') },
         h('span', { class: 'outcome__avatar' }, player.avatar),
         h('span', { class: 'outcome__who' },
           h('span', { class: 'outcome__name' }, player.name),
           h('span', { class: 'muted small' }, group.notes.join(' · ')),
         ),
-        h('span', { class: 'outcome__badges' },
-          group.points > 0 && h('span', { class: 'badge badge--gold' }, pointsLabel(group.points)),
-          group.penalty > 0 && h('span', { class: 'badge badge--red' }, penaltyLabel(group.penalty, outcome.drinkingMode)),
-        ),
+        h('span', { class: cx('badge', group.penalty > 0 ? 'badge--red' : 'badge--gold') },
+          group.penalty > 0 ? sipsLabel(group.penalty) : '🎉'),
       );
     })),
   );

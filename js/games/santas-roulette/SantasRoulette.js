@@ -3,7 +3,8 @@ import { h, cx } from '../../core/dom.js';
 import { serverNow } from '../../core/clock.js';
 import { loadData } from '../../core/data.js';
 import { pick, shuffle } from '../../core/random.js';
-import { award, formatPoints, penalize } from '../../core/scoring.js';
+import { PROMPT_TYPES, guestPrompts } from '../../core/prompts.js';
+import { cheer, penalize } from '../../core/outcomes.js';
 import { AnswerInput } from '../../components/AnswerInput.js';
 import { Button } from '../../components/Button.js';
 import { HostControls } from '../../components/HostControls.js';
@@ -59,17 +60,15 @@ export class SantasRoulette extends Game {
   }
 
   fillText(text = '') {
-    const { drinkingMode } = this.ctx;
-    const points = (n) => formatPoints(Number(n));
     return text
       .replaceAll('{victim}', this.label(this.victimId))
       .replaceAll('{second}', this.label(this.spin.secondId))
       .replaceAll('{challenge}', this.spin.challenge ?? '')
       .replaceAll('{truth}', this.spin.truth ?? '')
       .replaceAll('{rule}', this.spin.rule ? `${this.spin.rule.title}: ${this.spin.rule.text}` : '')
-      .replace(/\{drinks:(\d+)\}/g, (_, n) => (drinkingMode ? `drinks ${n}` : `loses ${points(n)}`))
-      .replace(/\{drink:(\d+)\}/g, (_, n) => (drinkingMode ? `drink ${n}` : `lose ${points(n)}`))
-      .replace(/\{sips:(\d+)\}/g, (_, n) => (drinkingMode ? `${n} sips` : `a ${n}-point penalty`));
+      .replace(/\{drinks:(\d+)\}/g, 'drinks $1')
+      .replace(/\{drink:(\d+)\}/g, 'drink $1')
+      .replace(/\{sips:(\d+)\}/g, '$1 sips');
   }
 
   render(view) {
@@ -152,7 +151,7 @@ export class SantasRoulette extends Game {
           VotePanel({
             options: [
               { id: 'answered', avatar: '🗣️', name: 'Answered' },
-              { id: 'refused', avatar: ctx.drinkingMode ? '🍺' : '🙈', name: 'Refuse' },
+              { id: 'refused', avatar: '🍺', name: 'Refuse' },
             ],
             selectedId: ctx.inputs(this.key('truth'))[this.victimId],
             onVote: (id) => ctx.submitFor(this.victimId, this.key('truth'), id),
@@ -219,6 +218,11 @@ export class SantasRoulette extends Game {
     return this.ctx.onlinePlayers.filter((player) => player.id !== this.victimId);
   }
 
+  soundCues(prev, next) {
+    // The reel plays its own ticks and landing chime.
+    return super.soundCues(prev, next).filter((cue) => cue !== 'whoosh');
+  }
+
   hostUpdate() {
     const { ctx } = this;
     const canSpin = this.phase === 'ready' || this.state.resolved;
@@ -277,7 +281,7 @@ export class SantasRoulette extends Game {
         twist,
         spunAt: serverNow(),
         challenge: twist.kind === 'challenge' ? pick(data.challenges) : null,
-        truth: twist.kind === 'truth' ? pick(data.truths) : null,
+        truth: twist.kind === 'truth' ? this.pickTruth(data.truths) : null,
         rule: twist.kind === 'preset-rule' ? pick(data.rules) : null,
         coin: twist.kind === 'coin' ? pick(['nice', 'naughty']) : null,
       };
@@ -287,6 +291,7 @@ export class SantasRoulette extends Game {
         deck,
         spin,
         lastTwist: twist.index,
+        askedTruths: spin.truth ? [...(this.state.askedTruths ?? []), spin.truth] : (this.state.askedTruths ?? null),
         resolved: false,
         newRule: null,
         outcome: null,
@@ -295,6 +300,15 @@ export class SantasRoulette extends Game {
       if (INTERACTIVE.includes(twist.kind)) return { game };
       return this.resolvedPayload(game, spin, this.immediateEntries(spin, onlineIds));
     });
+  }
+
+  // Prefers guest-written truth questions that haven't been asked yet.
+  pickTruth(defaults) {
+    const asked = this.state.askedTruths ?? [];
+    const fresh = (list) => list.filter((text) => !asked.includes(text));
+    const guest = fresh(guestPrompts(this.ctx.room, PROMPT_TYPES.truth));
+    if (guest.length && Math.random() < 0.7) return pick(guest);
+    return pick(fresh(defaults).length ? fresh(defaults) : defaults);
   }
 
   immediateEntries({ victimId, secondId, twist, coin }, onlineIds) {
@@ -312,7 +326,7 @@ export class SantasRoulette extends Game {
       case 'coin':
         return coin === 'naughty' ? [penalize(victimId, amount * 2, 'Naughty!')] : [];
       case 'lucky':
-        return [award(victimId, amount, title)];
+        return [cheer(victimId, title)];
       default:
         return [];
     }
@@ -346,12 +360,12 @@ export class SantasRoulette extends Game {
       if (kind === 'buddy') entries = [victimId, input('choice')].filter(Boolean).map((id) => penalize(id, amount, title));
       if (kind === 'give' && input('choice')) entries = [penalize(input('choice'), amount, `Gift from ${victimName}`)];
       if (kind === 'truth') {
-        entries = input('truth') === 'answered' ? [award(victimId, 1, 'Told the truth')] : [penalize(victimId, amount, 'Refused to answer')];
+        entries = input('truth') === 'answered' ? [cheer(victimId, 'Told the truth')] : [penalize(victimId, amount, 'Refused to answer')];
       }
       if (kind === 'challenge') {
         const votes = Object.values(ctx.inputs(this.key('judge')));
         const passed = votes.filter((vote) => vote === 'pass').length >= votes.filter((vote) => vote === 'fail').length;
-        entries = passed ? [award(victimId, 1, 'Passed the challenge')] : [penalize(victimId, amount, 'Failed the challenge')];
+        entries = passed ? [cheer(victimId, 'Passed the challenge')] : [penalize(victimId, amount, 'Failed the challenge')];
       }
       if (kind === 'rule') ruleText = input('rule') ?? null;
 

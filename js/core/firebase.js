@@ -9,7 +9,6 @@ export {
   push,
   update,
   remove,
-  increment,
   onValue,
   onDisconnect,
   runTransaction,

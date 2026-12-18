@@ -8,27 +8,32 @@ import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerStatus } from '../../components/PlayerStatus.js';
 import { PromptCard } from '../../components/PromptCard.js';
-import { MoveKey, RaceTrack, medalFor, standingsFrom } from '../../components/RaceTrack.js';
+import { HappeningKey, RaceTrack, medalFor, standingsFrom } from '../../components/RaceTrack.js';
 import { VotePanel } from '../../components/VotePanel.js';
 import { WaitingStatus } from '../../components/WaitingStatus.js';
 import { showToast } from '../../components/Toast.js';
 
-const TRACK_LENGTH = 9;
-const STEP_MS = 600;
+const TRACK_LENGTH = 60;
+const TICK_MS = 600;
 const COUNTDOWN_MS = 5500;
-const FINISH_PAUSE_MS = 2500;
-const SLIP_CHANCE = 0.12;
-const LEAP_CHANCE = 0.08;
-const BOOST_STEPS = 2;
-const BACKFIRE_CHANCE = 0.2;
+const FINISH_PAUSE_MS = 3000;
+const MAX_RUN = 3;
+const RUN_SPREAD = 2.3;
+const ITEMS_PER_LANE = 6;
+const ITEM_ZONE = { from: 6, to: TRACK_LENGTH - 4 };
+const ITEM_WEIGHTS = { candy: 3, ice: 3, drift: 2, gift: 2 };
+const ITEM_EFFECTS = { candy: 3, ice: -2 };
+const GIFT_EFFECTS = [4, -2];
+const BOOST = { gain: 4, backfire: -2, backfireChance: 0.2 };
+const SNOWBALL = { hit: -3, missChance: 0.25 };
 const MIN_BET = 1;
 const MAX_BET = 5;
 const DEFAULT_BET = 2;
 
-// Each race shuffles the odds. Speeds only loosely follow them, so long shots win often enough.
+// Each race shuffles the odds. Speeds only loosely follow them; items, boosts and snowballs do the rest.
 const ODDS_DRAW = [1, 2, 2, 3];
-const SPEED_FOR_ODDS = { 1: 1.08, 2: 1, 3: 0.93 };
-const SPEED_JITTER = 0.3;
+const SPEED_FOR_ODDS = { 1: 1.03, 2: 1, 3: 0.97 };
+const SPEED_JITTER = 0.12;
 
 const REINDEER = [
   { id: 'rudolph', name: 'Rudolph', emoji: '🦌', color: '#D7263D' },
@@ -41,26 +46,17 @@ const BET_OPTIONS = Array.from({ length: MAX_BET - MIN_BET + 1 }, (_, i) => ({ i
 
 const findReindeer = (id) => REINDEER.find((reindeer) => reindeer.id === id);
 
-const ADVANCE_LINES = [
-  '{name} gallops ahead!',
-  '{name} picks up the pace!',
-  'Here comes {name}!',
-  '{name} is flying!',
-  '{name} jingles past the crowd!',
-  'Look at {name} go!',
-];
-const SLIP_LINES = [
-  'Oh no! {name} slipped on the ice!',
-  '{name} stopped for a carrot!',
-  '{name} got tangled in the lights!',
-  '{name} hit a snowdrift!',
-];
-const LEAP_LINES = [
-  '🌬️ {name} catches a tailwind!',
-  '🛷 {name} found a sled run!',
-  '✨ Santa’s magic lifts {name}!',
-];
-const line = (lines, name) => pick(lines).replaceAll('{name}', name);
+const LINES = {
+  candy: ['🍬 {name} grabs a candy cane!', '🍬 Sugar rush for {name}!'],
+  ice: ['🧊 {name} skids on the ice!', '🧊 Whoops! {name} hits an ice patch!'],
+  drift: ['❄️ {name} is stuck in a snowdrift!', '❄️ {name} plows into a snowdrift!'],
+  giftGood: ['🎁 {name} opens a present: rocket skates!'],
+  giftBad: ['🎁 {name} opens a present… it’s socks. Ugh.'],
+  lead: ['{name} leads the pack!', '{name} is out in front!', '{name} holds the lead!'],
+  takeLead: ['{name} takes the lead!', 'New leader: {name}!', '{name} storms to the front!'],
+};
+const say = (lines, name, extra = {}) => Object.entries({ name, ...extra })
+  .reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), pick(lines));
 
 function createField() {
   const odds = shuffle(ODDS_DRAW);
@@ -70,10 +66,20 @@ function createField() {
   }]));
 }
 
-function weightedRunner(field) {
-  const total = REINDEER.reduce((sum, reindeer) => sum + field[reindeer.id].speed, 0);
+function weightedKind() {
+  const total = Object.values(ITEM_WEIGHTS).reduce((sum, weight) => sum + weight, 0);
   let roll = Math.random() * total;
-  return REINDEER.find((reindeer) => (roll -= field[reindeer.id].speed) < 0) ?? REINDEER.at(-1);
+  return Object.keys(ITEM_WEIGHTS).find((kind) => (roll -= ITEM_WEIGHTS[kind]) < 0) ?? 'candy';
+}
+
+// Items are placed before the race so every screen draws them in the same spots.
+function createItems() {
+  const items = {};
+  REINDEER.forEach((reindeer, lane) => {
+    const spots = shuffle(Array.from({ length: ITEM_ZONE.to - ITEM_ZONE.from }, (_, i) => ITEM_ZONE.from + i)).slice(0, ITEMS_PER_LANE);
+    spots.forEach((at, i) => { items[`i${lane}-${i}`] = { lane: reindeer.id, at, kind: weightedKind() }; });
+  });
+  return items;
 }
 
 const asList = (value) => (Array.isArray(value) ? value : Object.keys(value ?? {}).sort((a, b) => a - b).map((key) => value[key]))
@@ -81,7 +87,7 @@ const asList = (value) => (Array.isArray(value) ? value : Object.keys(value ?? {
 
 export class ReindeerRace extends Game {
   static async setup() {
-    return { game: { phase: 'bets', field: createField() } };
+    return { game: { phase: 'bets', field: createField(), items: createItems() } };
   }
 
   #raceTimer = null;
@@ -94,8 +100,8 @@ export class ReindeerRace extends Game {
     return this.ctx.inputs(this.key('bet'));
   }
 
-  events() {
-    return asList(this.state.events);
+  ticks() {
+    return asList(this.state.ticks);
   }
 
   odds(id) {
@@ -106,12 +112,18 @@ export class ReindeerRace extends Game {
     return `Pays ${this.odds(id)}×`;
   }
 
-  boosted() {
-    return this.state.boosted ?? {};
+  used(power) {
+    return this.state.used?.[power] ?? {};
   }
 
-  hasBoosted(playerId) {
-    return Boolean(this.boosted()[playerId] || this.ctx.inputs(this.key('boost'))[playerId]);
+  hasUsed(power, playerId) {
+    return Boolean(this.used(power)[playerId] || this.ctx.inputs(this.key(power))[playerId]);
+  }
+
+  leaderId() {
+    const ticks = this.ticks();
+    if (!ticks.length) return null;
+    return standingsFrom(ticks, REINDEER).ranked[0].id;
   }
 
   render(view) {
@@ -123,12 +135,12 @@ export class ReindeerRace extends Game {
   renderScreen(view) {
     if (this.phase !== 'bets') return this.render(view);
     return [
-      h('div', { class: 'race-intro' }, this.oddsBoard(), MoveKey()),
+      h('div', { class: 'race-intro' }, this.oddsBoard(), HappeningKey()),
       view.slot(() => this.betList()),
       view.slot(() => PlayerStatus({
         players: this.ctx.onlinePlayers,
         doneIds: Object.keys(this.bets()),
-        label: 'Place your bets on your phones! Everyone gets one 🚀 boost during the race.',
+        label: 'Place your bets on your phones!',
       })),
     ];
   }
@@ -150,8 +162,9 @@ export class ReindeerRace extends Game {
       const player = this.ctx.player(playerId);
       const reindeer = findReindeer(bet.reindeer);
       if (!player || !reindeer) return null;
+      const powers = `${this.used('boost')[playerId] ? ' 🚀' : ''}${this.used('snowball')[playerId] ? ' ☃️' : ''}`;
       return h('li', { class: 'bet-list__item', style: `--lane: ${reindeer.color}` },
-        h('span', {}, player.avatar, ' ', player.name, this.boosted()[playerId] ? ' 🚀' : ''),
+        h('span', {}, player.avatar, ' ', player.name, powers),
         h('span', { class: 'bet-list__bet' }, `🍺 ${bet.sips} on ${reindeer.name}`),
       );
     }));
@@ -162,11 +175,11 @@ export class ReindeerRace extends Game {
     return [
       PromptCard({
         text: 'Place your bets!',
-        detail: 'Odds change every race. Lose and you drink your bet; win and you hand out your bet × the odds. You get one 🚀 boost during the race.',
+        detail: 'Odds change every race. Lose and you drink your bet; win and you hand out your bet × the odds.',
         size: 'large',
       }),
       view.slot(() => ctx.me && this.betPicker(ctx.meId)),
-      MoveKey({ compact: true }),
+      HappeningKey({ compact: true }),
       view.slot(() => this.proxyPanel((player) => ({
         status: this.betSummary(player.id),
         control: this.betPicker(player.id, true),
@@ -218,59 +231,90 @@ export class ReindeerRace extends Game {
   }
 
   renderRace(view) {
-    const track = RaceTrack({ runners: REINDEER, startAt: this.state.startAt, length: TRACK_LENGTH });
-    view.effect(() => track.update(this.events()));
+    const track = RaceTrack({ runners: REINDEER, items: this.state.items ?? {}, startAt: this.state.startAt, length: TRACK_LENGTH });
+    view.effect(() => track.update(this.ticks()));
     return [
       track.el,
-      this.ctx.me && this.boostButton(view),
-      view.slot(() => this.proxyPanel((player) => this.proxyBoost(player),
+      this.ctx.me && this.powerButtons(view),
+      view.slot(() => this.proxyPanel((player) => this.proxyPowers(player),
         this.ctx.phoneFreePlayers.filter((player) => this.bets()[player.id]?.reindeer),
-        'Tap when they shout “boost!”')),
-      !this.ctx.me && MoveKey({ compact: true }),
+        'Tap when they shout “boost!” or “snowball!”')),
+      !this.ctx.me && HappeningKey({ compact: true }),
       h('div', { class: 'race-bets' }, view.slot(() => this.betList())),
     ];
   }
 
-  // Static so it doesn't flicker as the race updates; an effect keeps its label and state current.
-  boostButton(view) {
-    const { ctx } = this;
-    const button = h('button', { type: 'button', class: 'boost-button' });
-    button.addEventListener('click', () => {
-      button.disabled = true;
-      ctx.submit(this.key('boost'), { at: serverNow() });
-    });
-    view.effect(() => {
-      const bet = this.bets()[ctx.meId];
-      const reindeer = findReindeer(bet?.reindeer);
-      button.hidden = !reindeer;
-      if (!reindeer) return;
-      const used = this.hasBoosted(ctx.meId);
-      const running = this.events().length > 0 && !this.state.finishedAt;
-      button.disabled = used || !running;
-      button.classList.toggle('is-used', used);
-      button.style.setProperty('--lane', reindeer.color);
-      button.textContent = used ? '🚀 Boost used' : running ? `🚀 Boost ${reindeer.name}!` : '🚀 Boost ready at GO';
-    });
-    return button;
+  powerState(playerId) {
+    const reindeer = findReindeer(this.bets()[playerId]?.reindeer);
+    const running = this.ticks().length > 0 && !this.state.finishedAt;
+    const leader = this.leaderId();
+    return {
+      reindeer,
+      running,
+      leader,
+      boostUsed: this.hasUsed('boost', playerId),
+      snowballUsed: this.hasUsed('snowball', playerId),
+      isLeading: Boolean(reindeer && leader === reindeer.id),
+    };
   }
 
-  proxyBoost(player) {
-    const reindeer = findReindeer(this.bets()[player.id]?.reindeer);
-    if (this.hasBoosted(player.id)) return { status: `boosted ${reindeer?.name} 🚀` };
-    return {
-      control: Button({
-        label: `🚀 Boost ${reindeer?.name} for ${player.name}`,
+  // Static buttons so they don't flicker every turn; an effect keeps their labels current.
+  powerButtons(view) {
+    const { ctx } = this;
+    const use = (power, button) => {
+      button.disabled = true;
+      ctx.submit(this.key(power), { at: serverNow() });
+    };
+    const boost = h('button', { type: 'button', class: 'power-button power-button--boost' });
+    const snowball = h('button', { type: 'button', class: 'power-button power-button--snowball' });
+    boost.addEventListener('click', () => use('boost', boost));
+    snowball.addEventListener('click', () => use('snowball', snowball));
+    const wrap = h('div', { class: 'power-buttons' }, boost, snowball);
+
+    view.effect(() => {
+      const state = this.powerState(ctx.meId);
+      wrap.hidden = !state.reindeer;
+      if (!state.reindeer) return;
+      wrap.style.setProperty('--lane', state.reindeer.color);
+      boost.disabled = state.boostUsed || !state.running;
+      boost.classList.toggle('is-used', state.boostUsed);
+      boost.textContent = state.boostUsed ? '🚀 Boost used' : `🚀 Boost ${state.reindeer.name}`;
+      snowball.disabled = state.snowballUsed || !state.running || state.isLeading;
+      snowball.classList.toggle('is-used', state.snowballUsed);
+      const leaderName = findReindeer(state.leader)?.name;
+      snowball.textContent = state.snowballUsed ? '☃️ Snowball thrown'
+        : state.isLeading ? '☃️ You’re in front!'
+          : `☃️ Snowball ${leaderName ?? 'the leader'}`;
+    });
+    return wrap;
+  }
+
+  proxyPowers(player) {
+    const { ctx } = this;
+    const state = this.powerState(player.id);
+    if (!state.running) return { status: 'powers unlock at GO' };
+    const buttons = [
+      !state.boostUsed && Button({
+        label: `🚀 Boost ${state.reindeer?.name}`,
         variant: 'secondary',
         size: 'small',
-        onClick: () => this.ctx.submitFor(player.id, this.key('boost'), { at: serverNow() }),
+        onClick: () => ctx.submitFor(player.id, this.key('boost'), { at: serverNow() }),
       }),
-    };
+      !state.snowballUsed && !state.isLeading && Button({
+        label: '☃️ Snowball the leader',
+        variant: 'secondary',
+        size: 'small',
+        onClick: () => ctx.submitFor(player.id, this.key('snowball'), { at: serverNow() }),
+      }),
+    ].filter(Boolean);
+    if (!buttons.length) return { status: 'powers used' };
+    return { control: h('div', { class: 'row' }, buttons) };
   }
 
   renderResult(view) {
     const { ctx } = this;
     const winner = findReindeer(this.state.winner);
-    const { ranked } = standingsFrom(this.events(), REINDEER);
+    const { ranked } = standingsFrom(this.ticks(), REINDEER);
     return [
       h('section', { class: 'winner-card', style: `--lane: ${winner.color}` },
         h('p', { class: 'winner-card__label' }, 'And the winner is…'),
@@ -299,15 +343,15 @@ export class ReindeerRace extends Game {
   }
 
   soundCues(prev, next) {
-    // The track plays its own countdown, hooves and finish; the results only add the drinking glug.
+    // The track plays its own sounds; the results only add the drinking glug.
     if (next.phase === 'race' || prev.phase === 'race') return super.soundCues(prev, next).filter((cue) => cue === 'glug');
     return super.soundCues(prev, next);
   }
 
-  // Host only: the race runs live so boosts can change it.
+  // Host only: the race runs live, one turn at a time, so boosts and snowballs can change it.
   hostUpdate() {
     if (this.phase !== 'race') return this.stopRaceLoop();
-    this.#raceTimer ??= setInterval(() => this.raceStep(), STEP_MS);
+    this.#raceTimer ??= setInterval(() => this.raceTick(), TICK_MS);
     if (this.state.finishedAt && serverNow() >= this.state.finishedAt + FINISH_PAUSE_MS) this.finish();
   }
 
@@ -320,56 +364,84 @@ export class ReindeerRace extends Game {
     this.#raceTimer = null;
   }
 
-  pendingBoost() {
-    const boosted = this.boosted();
+  pending(power) {
+    const used = this.used(power);
     const bets = this.bets();
-    return Object.entries(this.ctx.inputs(this.key('boost')))
-      .filter(([playerId]) => !boosted[playerId] && bets[playerId]?.reindeer)
+    return Object.entries(this.ctx.inputs(this.key(power)))
+      .filter(([playerId]) => !used[playerId] && bets[playerId]?.reindeer)
       .sort((a, b) => a[1].at - b[1].at)
-      .map(([playerId]) => playerId)[0] ?? null;
+      .map(([playerId]) => playerId);
   }
 
-  nextEvent(positions) {
+  usedItems(ticks) {
+    return new Set(ticks.flatMap((tick) => tick.notes ?? []).map((note) => note.item).filter(Boolean));
+  }
+
+  // One turn: everyone runs, then powers and items change the result.
+  buildTick(ticks) {
+    const { positions, ranked } = standingsFrom(ticks, REINDEER);
     const field = this.state.field;
-    const boosterId = this.pendingBoost();
-    if (boosterId) {
-      const booster = this.ctx.player(boosterId);
-      const reindeer = findReindeer(this.bets()[boosterId].reindeer);
-      const backfire = Math.random() < BACKFIRE_CHANCE;
-      return {
-        runner: reindeer.id,
-        delta: backfire ? -1 : BOOST_STEPS,
-        kind: 'boost',
-        booster: boosterId,
-        text: backfire
-          ? `🥴 ${booster?.name} gave ${reindeer.name} too much eggnog… backfire!`
-          : `🚀 ${booster?.name} fed ${reindeer.name} a candy cane! BOOST!`,
-      };
+    const moves = Object.fromEntries(REINDEER.map((reindeer) =>
+      [reindeer.id, Math.min(MAX_RUN, Math.floor(Math.random() * field[reindeer.id].speed * RUN_SPREAD))]));
+    const notes = [];
+    const used = { boost: { ...this.used('boost') }, snowball: { ...this.used('snowball') } };
+
+    for (const playerId of this.pending('boost')) {
+      used.boost[playerId] = true;
+      const runner = this.bets()[playerId].reindeer;
+      const backfire = Math.random() < BOOST.backfireChance;
+      const delta = backfire ? BOOST.backfire : BOOST.gain;
+      moves[runner] += delta;
+      const who = this.ctx.player(playerId)?.name;
+      notes.push({ runner, delta, kind: backfire ? 'backfire' : 'boost', by: playerId,
+        text: backfire ? `🥴 ${who} gave ${findReindeer(runner).name} too much eggnog!` : `🚀 ${who} boosts ${findReindeer(runner).name}!` });
     }
 
-    const roll = Math.random();
-    const ahead = REINDEER.filter((reindeer) => positions[reindeer.id] > 1);
-    if (ahead.length && roll < SLIP_CHANCE) {
-      const slipper = pick(ahead);
-      return { runner: slipper.id, delta: -1, kind: 'slip', text: line(SLIP_LINES, slipper.name) };
+    for (const playerId of this.pending('snowball')) {
+      used.snowball[playerId] = true;
+      const target = ranked[0].id;
+      if (this.bets()[playerId].reindeer === target) continue;
+      const hit = Math.random() >= SNOWBALL.missChance;
+      if (hit) moves[target] += SNOWBALL.hit;
+      const who = this.ctx.player(playerId)?.name;
+      notes.push({ runner: target, delta: hit ? SNOWBALL.hit : 0, kind: hit ? 'snowball' : 'miss', by: playerId,
+        text: hit ? `☃️ ${who} nails ${findReindeer(target).name} with a snowball!` : `💨 ${who}’s snowball sails past ${findReindeer(target).name}!` });
     }
-    const runner = weightedRunner(field);
-    if (roll < SLIP_CHANCE + LEAP_CHANCE) return { runner: runner.id, delta: 2, kind: 'leap', text: line(LEAP_LINES, runner.name) };
-    return { runner: runner.id, delta: 1, kind: 'run', text: line(ADVANCE_LINES, runner.name) };
+
+    const usedItems = this.usedItems(ticks);
+    for (const [id, item] of Object.entries(this.state.items ?? {})) {
+      const from = positions[item.lane];
+      const to = from + Math.max(0, moves[item.lane]);
+      if (usedItems.has(id) || item.at <= from || item.at > to) continue;
+      const name = findReindeer(item.lane).name;
+      if (item.kind === 'drift') {
+        const delta = -moves[item.lane];
+        moves[item.lane] = 0;
+        notes.push({ runner: item.lane, delta: 0, lost: delta, kind: 'drift', item: id, text: say(LINES.drift, name) });
+        continue;
+      }
+      const delta = item.kind === 'gift' ? pick(GIFT_EFFECTS) : ITEM_EFFECTS[item.kind];
+      moves[item.lane] += delta;
+      const lines = item.kind === 'gift' ? (delta > 0 ? LINES.giftGood : LINES.giftBad) : LINES[item.kind];
+      notes.push({ runner: item.lane, delta, kind: item.kind, item: id, text: say(lines, name) });
+    }
+
+    const after = standingsFrom([...ticks, { moves }], REINDEER);
+    const leader = after.ranked[0];
+    const finished = after.positions[leader.id] >= TRACK_LENGTH;
+    const text = finished ? `🏁 ${leader.name} crosses the line!`
+      : notes.at(-1)?.text ?? (leader.id !== ranked[0].id ? say(LINES.takeLead, leader.name) : say(LINES.lead, leader.name));
+    return { tick: { moves, notes, text, finish: finished || null }, used, winner: finished ? leader.id : null };
   }
 
-  raceStep() {
+  raceTick() {
     if (this.phase !== 'race' || this.state.finishedAt || serverNow() < this.state.startAt) return;
     this.transition(() => {
-      const events = this.events();
-      const { positions } = standingsFrom(events, REINDEER);
-      const event = this.nextEvent(positions);
-      const reached = Math.max(0, positions[event.runner] + event.delta);
-      const patch = { [`events/${events.length}`]: event, step: this.nextStep() };
-      if (event.booster) patch.boosted = { ...this.boosted(), [event.booster]: true };
-      if (reached >= TRACK_LENGTH) {
-        patch[`events/${events.length}`] = { ...event, finish: true };
-        patch.winner = event.runner;
+      const ticks = this.ticks();
+      const { tick, used, winner } = this.buildTick(ticks);
+      const patch = { [`ticks/${ticks.length}`]: tick, used, step: this.nextStep() };
+      if (winner) {
+        patch.winner = winner;
         patch.finishedAt = serverNow();
       }
       return { game: patch };
@@ -380,7 +452,7 @@ export class ReindeerRace extends Game {
     const placed = Object.values(this.bets()).filter((bet) => bet.reindeer);
     if (!placed.length) return showToast('Nobody has bet on a reindeer yet');
     this.transition(() => ({
-      game: { phase: 'race', events: null, boosted: null, winner: null, finishedAt: null, startAt: serverNow() + COUNTDOWN_MS },
+      game: { phase: 'race', ticks: null, used: null, winner: null, finishedAt: null, startAt: serverNow() + COUNTDOWN_MS },
     }));
   }
 
@@ -404,8 +476,9 @@ export class ReindeerRace extends Game {
         phase: 'bets',
         round: this.round + 1,
         field: createField(),
-        events: null,
-        boosted: null,
+        items: createItems(),
+        ticks: null,
+        used: null,
         winner: null,
         startAt: null,
         finishedAt: null,

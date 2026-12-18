@@ -105,6 +105,21 @@ const SOUNDS = {
     sleighBells(0, 12);
   },
   beep: () => tone({ freq: NOTES.G5, duration: 0.18, type: 'square', volume: 0.12 }),
+  snowball: () => {
+    noise({ duration: 0.35, volume: 0.25, from: 600, to: 3000 });
+    noise({ start: 0.38, duration: 0.18, volume: 0.5, from: 260, to: 120, filter: 'lowpass' });
+    tone({ freq: 180, slideTo: 70, start: 0.38, duration: 0.2, volume: 0.3 });
+  },
+  candy: () => {
+    [NOTES.C6, NOTES.E6, NOTES.G6].forEach((freq, i) => tone({ freq, start: i * 0.06, duration: 0.18, type: 'triangle', volume: 0.2 }));
+  },
+  thud: () => {
+    noise({ duration: 0.25, volume: 0.45, from: 400, to: 120, filter: 'lowpass' });
+    tone({ freq: 120, slideTo: 60, duration: 0.25, volume: 0.25 });
+  },
+  stretch: () => {
+    [NOTES.G5, NOTES.C6, NOTES.E6, NOTES.G6].forEach((freq, i) => brass(freq / 2, i * 0.14, i === 3 ? 0.6 : 0.13, 0.18));
+  },
   boost: () => {
     tone({ freq: 380, slideTo: 1700, duration: 0.45, type: 'sawtooth', volume: 0.12 });
     bell(NOTES.E6, 0.35, 0.25);

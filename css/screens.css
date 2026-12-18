@@ -368,22 +368,21 @@ html.is-tv {
 
 .tv .race {
   --gate-col: 3rem;
-  --finish-gap: 5.6rem;
-  --runner: 5.4rem;
+  --runner: 4.4rem;
 }
 
 .tv .race__sky {
-  height: 8rem;
+  height: 5rem;
 }
 
 .tv .race__trees--far {
-  top: 3.4rem;
-  height: 4.6rem;
+  top: 1.2rem;
+  height: 3.8rem;
 }
 
 .tv .race__trees--near {
-  top: 4.6rem;
-  height: 3.4rem;
+  top: 2.2rem;
+  height: 2.8rem;
 }
 
 .tv .race__moon {
@@ -414,8 +413,29 @@ html.is-tv {
   font-size: 10rem;
 }
 
-.tv .race__arch-banner {
-  font-size: 1.6rem;
+.tv .race__map {
+  height: 1.4rem;
+}
+
+.tv .race__map-dot {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.tv .race__post {
+  font-size: 1rem;
+}
+
+.tv .race__to-go {
+  font-size: 0.95rem;
+}
+
+.tv .race__snowball {
+  font-size: 3rem;
+}
+
+.tv .race__behind {
+  font-size: 1rem;
 }
 
 .tv .winner-card__name {
@@ -430,7 +450,7 @@ html.is-tv {
 }
 
 .tv .move-key__row {
-  grid-template-columns: 7rem 1fr;
+  grid-template-columns: 3.4rem 1fr;
   font-size: 1.05rem;
 }
 

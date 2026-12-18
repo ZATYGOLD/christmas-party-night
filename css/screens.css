@@ -421,3 +421,19 @@ html.is-tv {
 .tv .winner-card__name {
   font-size: 4rem;
 }
+
+.tv .race-intro {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.tv .move-key__row {
+  grid-template-columns: 7rem 1fr;
+  font-size: 1.05rem;
+}
+
+.tv .race__tag {
+  font-size: 1.3rem;
+}

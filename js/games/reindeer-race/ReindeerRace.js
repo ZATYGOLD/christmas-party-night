@@ -8,7 +8,7 @@ import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerStatus } from '../../components/PlayerStatus.js';
 import { PromptCard } from '../../components/PromptCard.js';
-import { RaceTrack, medalFor, standingsFrom } from '../../components/RaceTrack.js';
+import { MoveKey, RaceTrack, medalFor, standingsFrom } from '../../components/RaceTrack.js';
 import { VotePanel } from '../../components/VotePanel.js';
 import { WaitingStatus } from '../../components/WaitingStatus.js';
 import { showToast } from '../../components/Toast.js';
@@ -123,7 +123,7 @@ export class ReindeerRace extends Game {
   renderScreen(view) {
     if (this.phase !== 'bets') return this.render(view);
     return [
-      this.oddsBoard(),
+      h('div', { class: 'race-intro' }, this.oddsBoard(), MoveKey()),
       view.slot(() => this.betList()),
       view.slot(() => PlayerStatus({
         players: this.ctx.onlinePlayers,
@@ -166,6 +166,7 @@ export class ReindeerRace extends Game {
         size: 'large',
       }),
       view.slot(() => ctx.me && this.betPicker(ctx.meId)),
+      MoveKey({ compact: true }),
       view.slot(() => this.proxyPanel((player) => ({
         status: this.betSummary(player.id),
         control: this.betPicker(player.id, true),
@@ -225,7 +226,7 @@ export class ReindeerRace extends Game {
       view.slot(() => this.proxyPanel((player) => this.proxyBoost(player),
         this.ctx.phoneFreePlayers.filter((player) => this.bets()[player.id]?.reindeer),
         'Tap when they shout “boost!”')),
-      !this.ctx.me && PromptCard({ text: '🚀 Everyone who bet gets one boost per race. Use it on your phone!' }),
+      !this.ctx.me && MoveKey({ compact: true }),
       h('div', { class: 'race-bets' }, view.slot(() => this.betList())),
     ];
   }

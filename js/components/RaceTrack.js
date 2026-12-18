@@ -8,6 +8,34 @@ const BEEP_FROM_S = 3;
 const EFFECT_MS = 800;
 const PUFF_MS = 700;
 const MEDALS = ['🥇', '🥈', '🥉', '4th'];
+const TAG_MS = 1100;
+
+// What each kind of move looks like, so players can see why a reindeer moved.
+export const MOVES = {
+  run: { icon: '🦌', label: 'Picked', help: 'Each turn Santa picks one reindeer to move forward. Faster reindeer get picked a bit more often.' },
+  leap: { icon: '💨', label: 'Tailwind', help: 'Sometimes the pick is a tailwind instead.' },
+  slip: { icon: '🧊', label: 'Icy slip', help: 'Reindeer that are ahead can slip on the ice.' },
+  boost: { icon: '🚀', label: 'Boost', help: 'Your boost, once per race. 1 in 5 backfire.' },
+};
+
+export const moveText = (delta) => (delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`);
+
+// A small key explaining every kind of move.
+export function MoveKey({ compact = false } = {}) {
+  const rows = [
+    ['run', '+1'],
+    ['leap', '+2'],
+    ['slip', '−1'],
+    ['boost', '+2 / −1'],
+  ];
+  return h('section', { class: cx('move-key', compact && 'move-key--compact') },
+    h('h2', { class: 'move-key__title' }, 'How they move'),
+    h('ul', { class: 'move-key__list' }, rows.map(([kind, delta]) =>
+      h('li', { class: `move-key__row move-key__row--${kind}` },
+        h('span', { class: 'move-key__chip' }, MOVES[kind].icon, ' ', delta),
+        h('span', { class: 'move-key__help' }, h('strong', {}, MOVES[kind].label), ' ', MOVES[kind].help)))),
+  );
+}
 
 // Positions after the first `step` events, and runners ranked by them (earlier leaders win ties).
 export function standingsFrom(events, runners, step = events.length) {
@@ -43,7 +71,9 @@ export function RaceTrack({ runners, startAt, length }) {
   const laneById = new Map(runners.map((runner, index) => [runner.id, lanes[index]]));
 
   const standings = h('ol', { class: 'race__standings' });
-  const banner = h('p', { class: 'race__banner', 'aria-live': 'polite' }, 'On your marks…');
+  const bannerCard = h('span', { class: 'race__card', hidden: true });
+  const bannerText = h('span', { class: 'race__banner-text' }, 'On your marks…');
+  const banner = h('p', { class: 'race__banner', 'aria-live': 'polite' }, bannerCard, bannerText);
   const countdown = h('div', { class: 'race__countdown', 'aria-hidden': 'true' });
   const flash = h('div', { class: 'race__flash', 'aria-hidden': 'true' });
   const scene = h('div', { class: 'race__scene' },
@@ -111,7 +141,8 @@ export function RaceTrack({ runners, startAt, length }) {
     scene.classList.add('is-finished');
     laneById.get(ranked[0].id)?.classList.add('is-winner');
     const photoFinish = positions[ranked[1]?.id] >= length - 1;
-    banner.textContent = `${photoFinish ? '📸 Photo finish! ' : '🏁 '}${ranked[0].name} wins!`;
+    bannerCard.hidden = true;
+    bannerText.textContent = `${photoFinish ? '📸 Photo finish! ' : '🏁 '}${ranked[0].name} wins!`;
     banner.className = 'race__banner is-finish';
     ambience?.stop();
     ambience = null;
@@ -123,9 +154,18 @@ export function RaceTrack({ runners, startAt, length }) {
     }
   };
 
+  const tag = (token, event) => {
+    const kind = MOVES[event.kind] ? event.kind : 'run';
+    const label = h('span', { class: cx('race__tag', `race__tag--${kind}`, event.delta < 0 && 'is-minus') },
+      kind === 'run' ? '' : `${MOVES[kind].icon} `, moveText(event.delta));
+    token.append(label);
+    setTimeout(() => label.remove(), TAG_MS);
+  };
+
   const playEvent = (event) => {
     const token = tokens.get(event.runner);
     if (!token) return;
+    tag(token, event);
     if (event.kind === 'boost') {
       flashClass(token, 'is-boosted');
       puff(token, '✨');
@@ -166,7 +206,12 @@ export function RaceTrack({ runners, startAt, length }) {
     shown = events.length;
 
     if (latest.finish) return finish(positions, ranked, animate);
-    banner.textContent = latest.text;
+    const runner = runners.find((item) => item.id === latest.runner);
+    const kind = MOVES[latest.kind] ? latest.kind : 'run';
+    bannerCard.hidden = false;
+    bannerCard.style.setProperty('--lane', runner?.color ?? '#999');
+    bannerCard.textContent = `${MOVES[kind].icon} ${runner?.name} ${moveText(latest.delta)}`;
+    bannerText.textContent = latest.text;
     banner.className = cx('race__banner', latest.delta < 0 && 'is-slip', latest.kind === 'boost' && 'is-boost');
   };
 

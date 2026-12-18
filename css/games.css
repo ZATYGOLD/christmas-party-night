@@ -1513,8 +1513,10 @@
 
 .race__banner {
   min-height: 2.8em;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
   background: var(--cream);
   color: var(--ink);
@@ -1522,6 +1524,24 @@
   font-size: 1.1rem;
   font-weight: 800;
   text-align: center;
+}
+
+.race__card {
+  flex-shrink: 0;
+  padding: 2px var(--space-3);
+  background: var(--lane);
+  color: #fff;
+  border-radius: 8px;
+  font-size: 0.9em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  animation: card-in 300ms ease;
+}
+
+@keyframes card-in {
+  from {
+    transform: rotateY(90deg);
+  }
 }
 
 .race__banner.is-slip {
@@ -1742,4 +1762,111 @@ html.is-tv .reaction-float__emoji {
 
 html.is-tv .reaction-float__who {
   font-size: 1.1rem;
+}
+
+/* Why a reindeer moved */
+.race__tag {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding: 1px 6px;
+  background: var(--pine);
+  color: #8EF0B0;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: tag-rise 1.1s ease-out forwards;
+}
+
+.race__tag.is-minus {
+  background: #0B3550;
+  color: #9CDBFF;
+}
+
+.race__tag--leap,
+.race__tag--boost:not(.is-minus) {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+@keyframes tag-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -18px);
+  }
+}
+
+.move-key {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--pine);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.move-key__title {
+  font-size: 1rem;
+}
+
+.move-key__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move-key__row {
+  display: grid;
+  grid-template-columns: 5.2rem 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.move-key__chip {
+  justify-self: start;
+  padding: 2px var(--space-2);
+  background: var(--pine-light);
+  border-radius: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.move-key__row--leap .move-key__chip,
+.move-key__row--boost .move-key__chip {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.move-key__row--slip .move-key__chip {
+  background: #0B3550;
+  color: #9CDBFF;
+}
+
+.move-key__help {
+  color: var(--muted);
+}
+
+.move-key__help strong {
+  color: var(--cream);
+}
+
+.move-key--compact .move-key__help {
+  font-size: 0.8rem;
 }

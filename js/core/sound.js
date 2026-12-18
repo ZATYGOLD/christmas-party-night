@@ -2,7 +2,7 @@
 const STORAGE_KEY = 'christmas-party-night:sound';
 const MASTER_VOLUME = 0.5;
 
-const NOTES = { G4: 392, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G6: 1568 };
+const NOTES = { G4: 392, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5, E6: 1318.5, G6: 1568 };
 
 let context = null;
 let master = null;
@@ -156,6 +156,18 @@ const SOUNDS = {
     tone({ freq: 147, duration: 0.55, type: 'sawtooth', volume: 0.2 });
   },
   whoosh: () => noise({ duration: 0.45, volume: 0.25, from: 400, to: 4000 }),
+  buzzer: () => {
+    tone({ freq: 880, duration: 0.28, type: 'square', volume: 0.16 });
+    tone({ freq: 1320, duration: 0.28, type: 'square', volume: 0.1 });
+  },
+  shield: () => {
+    bell(NOTES.E6, 0, 0.5);
+    bell(NOTES.B5, 0.03, 0.5);
+    noise({ start: 0.05, duration: 0.3, volume: 0.25, from: 3000, to: 600 });
+  },
+  steal: () => {
+    [NOTES.G5, NOTES.E5, NOTES.G5, NOTES.C6].forEach((freq, i) => tone({ freq, start: i * 0.08, duration: 0.1, type: 'square', volume: 0.12 }));
+  },
   fanfare: () => {
     [NOTES.C5, NOTES.E5, NOTES.G5, NOTES.C6].forEach((freq, i) =>
       tone({ freq, start: i * 0.11, duration: i === 3 ? 0.6 : 0.16, type: 'triangle', volume: 0.3 }));
@@ -253,7 +265,12 @@ export const sound = {
 
   play(name) {
     if (!this.enabled || !SOUNDS[name] || !audio() || context.state !== 'running') return;
-    SOUNDS[name]();
+    // A sound effect must never break the game.
+    try {
+      SOUNDS[name]();
+    } catch (error) {
+      console.warn(`Sound "${name}" failed`, error);
+    }
   },
 };
 

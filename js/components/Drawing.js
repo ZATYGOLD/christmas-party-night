@@ -133,3 +133,26 @@ export function DrawPad({ onStroke, onLive, onClear }) {
 
   return h('div', { class: 'drawing' }, canvas, h('div', { class: 'drawing__tools' }, swatches, clear));
 }
+
+// Redraws a finished drawing line by line over `duration` ms, for the TV's instant replay.
+export function DrawReplay({ drawing, duration }) {
+  const surface = createSurface();
+  const strokes = Object.values(drawing?.strokes ?? {}).map((stroke) => ({ ...stroke, points: decode(stroke.p) }));
+  const total = strokes.reduce((sum, stroke) => sum + stroke.points.length, 0);
+  const startedAt = performance.now();
+
+  const frame = (now) => {
+    let budget = Math.ceil(Math.min(1, (now - startedAt) / duration) * total);
+    const partial = [];
+    for (const stroke of strokes) {
+      if (budget <= 0) break;
+      const points = stroke.points.slice(0, budget);
+      budget -= points.length;
+      partial.push({ ...stroke, p: encode(points) });
+    }
+    surface.paint(partial);
+    if (now - startedAt < duration && surface.canvas.isConnected !== false) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  return h('div', { class: 'drawing drawing--replay' }, surface.canvas);
+}

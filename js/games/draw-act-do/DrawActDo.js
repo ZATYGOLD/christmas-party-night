@@ -8,8 +8,8 @@ import { isMatch } from '../../core/text.js';
 import { AnswerInput } from '../../components/AnswerInput.js';
 import { Button } from '../../components/Button.js';
 import { Countdown } from '../../components/Countdown.js';
-import { DrawPad, DrawViewer } from '../../components/Drawing.js';
-import { HostControls } from '../../components/HostControls.js';
+import { DrawPad, DrawReplay, DrawViewer } from '../../components/Drawing.js';
+import { RecapSpotlight } from '../../components/Recap.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerStatus } from '../../components/PlayerStatus.js';
 import { PromptCard } from '../../components/PromptCard.js';
@@ -19,6 +19,9 @@ import { WaitingStatus } from '../../components/WaitingStatus.js';
 import { WHEEL_SPIN_MS, Wheel } from '../../components/Wheel.js';
 
 const PERFORM_SECONDS = 60;
+const STEAL_SECONDS = 10;
+const STEAL_SIPS = 3;
+const REPLAY_MS = 2600;
 const FEED_LENGTH = 6;
 const ANSWER_KEY = 'answer';
 const CATEGORIES = {
@@ -104,6 +107,7 @@ export class DrawActDo extends Game {
       spin: () => this.renderSpin(view),
       ready: () => this.renderReady(view),
       perform: () => this.renderPerform(view),
+      steal: () => this.renderSteal(view),
       judge: () => this.renderJudge(view),
       result: () => this.renderResult(view),
     };
@@ -130,6 +134,14 @@ export class DrawActDo extends Game {
       parts.push(PromptCard({ text: 'Type guesses on your phone, or shout them to the host!' }));
       parts.push(view.slot(() => this.renderFeed()));
       return parts;
+    }
+    if (this.phase === 'steal') {
+      return [
+        this.stealBanner(),
+        Countdown({ endsAt: this.state.stealEndsAt, duration: STEAL_SECONDS }),
+        this.stealView(view),
+        view.slot(() => this.renderFeed()),
+      ];
     }
     if (this.phase === 'judge') {
       return [
@@ -228,16 +240,57 @@ export class DrawActDo extends Game {
       }));
     }
 
-    parts.push(view.slot(() => this.proxyPanel((player) => ({
+    parts.push(this.guesserProxies(view));
+    parts.push(view.slot(() => this.renderFeed()));
+    return parts;
+  }
+
+  stealBanner() {
+    return h('section', { class: 'steal-banner' },
+      h('p', { class: 'steal-banner__title' }, '⚡ STEAL!'),
+      h('p', {}, `Nobody got it. ${STEAL_SECONDS} seconds for anyone to steal it and hand out ${STEAL_SIPS} sips!`));
+  }
+
+  // The drawing stays up during a steal, but the pens are down.
+  stealView(view) {
+    if (this.state.category !== 'draw') return PromptCard({ text: `🎭 Shout it, type it: what was ${this.performerName()} acting?` });
+    if (this.performerIsPhoneFree) return PromptCard({ text: '🖍️ Hold up the paper drawing!' });
+    const viewer = DrawViewer();
+    view.effect(() => viewer.update(this.ctx.room?.drawing));
+    return h('div', { class: 'tv-drawing' }, viewer.el);
+  }
+
+  renderSteal(view) {
+    const { ctx } = this;
+    const parts = [this.stealBanner(), Countdown({ endsAt: this.state.stealEndsAt, duration: STEAL_SECONDS })];
+    if (this.isPerformer) {
+      parts.push(PromptCard({ text: 'Pens down! Everyone is trying to steal it… 😬' }));
+    } else {
+      parts.push(AnswerInput({
+        placeholder: 'Quick! Your guess',
+        buttonLabel: 'Steal',
+        onSubmit: async (text) => {
+          await ctx.pushInput(this.guessKey, { text });
+          return null;
+        },
+      }));
+      parts.push(this.stealView(view));
+    }
+    parts.push(this.guesserProxies(view));
+    parts.push(view.slot(() => this.renderFeed()));
+    return parts;
+  }
+
+  guesserProxies(view) {
+    const { ctx } = this;
+    return view.slot(() => this.proxyPanel((player) => ({
       control: Button({
         label: `✅ ${player.name} guessed it`,
         variant: 'secondary',
         size: 'small',
         onClick: () => ctx.pushInputFor(player.id, this.guessKey, { text: 'Said it out loud', confirmed: true }),
       }),
-    }), this.audience.filter((player) => player.phoneFree), 'Tap when they shout the right answer.')));
-    parts.push(view.slot(() => this.renderFeed()));
-    return parts;
+    }), this.audience.filter((player) => player.phoneFree), 'Tap when they shout the right answer.'));
   }
 
   renderFeed() {
@@ -281,10 +334,46 @@ export class DrawActDo extends Game {
     return [
       PromptCard({ eyebrow: this.state.headline, text: this.state.reveal, size: 'large' }),
       view.slot(() => OutcomeList({ outcome: this.state.outcome, ctx })),
-      view.slot(() => ctx.isHost && HostControls({
-        actions: [{ label: 'Next player →', onClick: () => this.nextTurn() }],
-      })),
     ];
+  }
+
+  hostActions() {
+    const { ctx } = this;
+    const name = this.performerName();
+    switch (this.phase) {
+      case 'spin': return { next: { label: `🎡 Spin for ${name}`, onClick: () => ctx.submitFor(this.performerId, 'spin', true) } };
+      case 'ready': return { next: { label: '▶ Start the timer', onClick: () => ctx.submitFor(this.performerId, 'start', true) } };
+      case 'perform':
+        return this.state.category === 'do'
+          ? { next: { label: '✋ Done, judge it', onClick: () => this.transition(() => ({ game: { phase: 'judge' } })) } }
+          : { waiting: '⏱ Guessing…' };
+      case 'steal': return { waiting: '⚡ Steal!' };
+      case 'judge': return { next: { label: 'Decide the challenge', onClick: () => this.judge() } };
+      default: return { next: { label: 'Next player', onClick: () => this.nextTurn() } };
+    }
+  }
+
+  lastCall() {
+    const name = this.performerName();
+    if (this.phase === 'spin') return { key: `spin-${this.round}`, label: `${name} spins in`, onExpire: () => this.spin() };
+    if (this.phase === 'ready') return { key: `ready-${this.round}`, label: 'Timer starts in', onExpire: () => this.startTimer() };
+    if (this.phase === 'judge') return { key: `judge-${this.round}`, onExpire: () => this.judge() };
+    return null;
+  }
+
+  recap() {
+    if (this.phase !== 'result') return null;
+    const drawing = this.ctx.room?.drawing;
+    const replayDrawing = this.state.category === 'draw' && drawing?.strokes;
+    return {
+      key: `turn-${this.round}`,
+      build: () => ({
+        title: this.state.headline,
+        body: replayDrawing
+          ? h('div', { class: 'recap-drawing' }, DrawReplay({ drawing, duration: REPLAY_MS }), h('p', { class: 'recap-drawing__answer' }, this.state.reveal))
+          : RecapSpotlight({ avatar: this.performer?.avatar ?? '🎭', name: this.performerName(), detail: this.state.reveal }),
+      }),
+    };
   }
 
   soundCues(prev, next) {
@@ -292,7 +381,8 @@ export class DrawActDo extends Game {
     const before = prev.handled ?? {};
     const added = Object.entries(next.handled ?? {}).filter(([id]) => !before[id]).map(([, result]) => result);
     if (added.includes('wrong')) cues.unshift('blip');
-    if (added.includes('correct')) cues.unshift('ding');
+    if (added.includes('correct')) cues.unshift(next.phase === 'result' && prev.phase === 'steal' ? 'steal' : 'ding');
+    if (prev.phase === 'perform' && next.phase === 'steal') cues.push('buzz');
     return cues;
   }
 
@@ -303,6 +393,12 @@ export class DrawActDo extends Game {
 
     if (this.phase === 'spin' && performerInput('spin')) this.spin();
     if (this.phase === 'ready' && performerInput('start')) this.startTimer();
+    if (this.phase === 'steal') {
+      const handled = this.state.handled ?? {};
+      const pending = ctx.inputList(this.guessKey).find((guess) => !handled[guess.id]);
+      if (pending) this.processGuess(pending);
+      else if (serverNow() >= this.state.stealEndsAt) this.endSteal();
+    }
     if (this.phase === 'perform') {
       const timeUp = serverNow() >= this.state.endsAt;
       if (this.state.category === 'do') {
@@ -364,6 +460,12 @@ export class DrawActDo extends Game {
       if (!correct) return { game: patch };
 
       const guesser = this.ctx.player(guess.playerId);
+      if (this.phase === 'steal') {
+        return this.withOutcome(
+          { ...patch, phase: 'result', headline: `🦹 ${guesser?.name} stole it!`, reveal: answer.text },
+          [cheer(guess.playerId, `Stole it! Hand out ${STEAL_SIPS} sips`), penalize(this.performerId, 2, 'Nobody guessed in time')],
+        );
+      }
       return this.withOutcome(
         { ...patch, phase: 'result', headline: `${guesser?.name} guessed it!`, reveal: answer.text },
         [cheer(guess.playerId, 'Guessed it'), cheer(this.performerId, 'Great performance')],
@@ -371,7 +473,12 @@ export class DrawActDo extends Game {
     });
   }
 
+  // Out of time: everyone else gets a few seconds to steal it.
   timeUp() {
+    this.transition(() => ({ game: { phase: 'steal', stealEndsAt: deadline(STEAL_SECONDS) } }));
+  }
+
+  endSteal() {
     this.transition(() => {
       const answer = this.ctx.hostSecret(ANSWER_KEY);
       return this.withOutcome(
@@ -415,6 +522,7 @@ export class DrawActDo extends Game {
         headline: null,
         reveal: null,
         endsAt: null,
+        stealEndsAt: null,
         outcome: null,
       },
       secrets: null,

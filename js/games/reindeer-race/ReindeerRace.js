@@ -4,7 +4,6 @@ import { serverNow } from '../../core/clock.js';
 import { pick, shuffle } from '../../core/random.js';
 import { cheer, penalize } from '../../core/outcomes.js';
 import { Button } from '../../components/Button.js';
-import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerStatus } from '../../components/PlayerStatus.js';
 import { PromptCard } from '../../components/PromptCard.js';
@@ -29,6 +28,8 @@ const SNOWBALL = { hit: -3, missChance: 0.25 };
 const MIN_BET = 1;
 const MAX_BET = 5;
 const DEFAULT_BET = 2;
+const REPLAY_MS = 2600;
+const REPLAY_FRAMES = 26;
 
 // Each race shuffles the odds. Speeds only loosely follow them; items, boosts and snowballs do the rest.
 const ODDS_DRAW = [1, 2, 2, 3];
@@ -186,9 +187,6 @@ export class ReindeerRace extends Game {
       }))),
       view.slot(() => this.betList()),
       view.slot(() => WaitingStatus({ done: Object.keys(this.bets()).length, total: ctx.onlinePlayers.length, verb: 'bets placed' })),
-      view.slot(() => ctx.isHost && HostControls({
-        actions: [{ label: '🏁 Start the race', onClick: () => this.startRace() }],
-      })),
     ];
   }
 
@@ -235,7 +233,6 @@ export class ReindeerRace extends Game {
     view.effect(() => track.update(this.ticks()));
     return [
       track.el,
-      this.ctx.me && this.powerButtons(view),
       view.slot(() => this.proxyPanel((player) => this.proxyPowers(player),
         this.ctx.phoneFreePlayers.filter((player) => this.bets()[player.id]?.reindeer),
         'Tap when they shout “boost!” or “snowball!”')),
@@ -328,10 +325,45 @@ export class ReindeerRace extends Game {
           h('span', { class: 'podium__name' }, reindeer.name),
           h('span', { class: 'podium__backers' }, this.backers(reindeer.id))))),
       view.slot(() => OutcomeList({ outcome: this.state.outcome, ctx })),
-      view.slot(() => ctx.isHost && HostControls({
-        actions: [{ label: '🦌 Next race', onClick: () => this.nextRace() }],
-      })),
     ];
+  }
+
+  renderDock(view) {
+    return this.phase === 'race' && this.ctx.me ? this.powerButtons(view) : null;
+  }
+
+  hostActions() {
+    if (this.phase === 'bets') return { next: { label: '🏁 Start the race', onClick: () => this.startRace() } };
+    if (this.phase === 'race') return { waiting: '🦌 They’re off!' };
+    return { next: { label: '🦌 Next race', onClick: () => this.nextRace() } };
+  }
+
+  lastCall() {
+    const anyBets = Object.values(this.bets()).some((bet) => bet.reindeer);
+    return this.phase === 'bets' && anyBets ? { key: this.key('bets'), label: 'Bets close', onExpire: () => this.startRace() } : null;
+  }
+
+  // Replays the whole race in three seconds.
+  recap() {
+    if (this.phase !== 'result') return null;
+    return { key: `race-${this.round}`, build: () => ({ title: `📸 ${findReindeer(this.state.winner)?.name} wins!`, body: this.replay() }) };
+  }
+
+  replay() {
+    const ticks = this.ticks();
+    const lanes = REINDEER.map((reindeer) => {
+      const deer = h('span', { class: 'race-replay__deer', style: `--lane: ${reindeer.color}` }, reindeer.emoji);
+      return { reindeer, deer, row: h('div', { class: 'race-replay__lane' }, h('span', { class: 'race-replay__name' }, reindeer.name), h('span', { class: 'race-replay__track' }, deer)) };
+    });
+    const frames = REPLAY_FRAMES;
+    lanes.forEach(({ reindeer, deer }) => {
+      const keyframes = Array.from({ length: frames + 1 }, (_, i) => {
+        const { positions } = standingsFrom(ticks.slice(0, Math.round((i / frames) * ticks.length)), REINDEER);
+        return { left: `${Math.min(100, (positions[reindeer.id] / TRACK_LENGTH) * 100)}%` };
+      });
+      deer.animate(keyframes, { duration: REPLAY_MS, easing: 'linear', fill: 'forwards' });
+    });
+    return h('div', { class: 'race-replay' }, lanes.map(({ row }) => row));
   }
 
   backers(reindeerId) {

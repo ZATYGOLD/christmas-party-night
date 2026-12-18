@@ -4,10 +4,11 @@ import { serverNow } from '../../core/clock.js';
 import { loadData } from '../../core/data.js';
 import { pick, shuffle } from '../../core/random.js';
 import { PROMPT_TYPES, guestPrompts } from '../../core/prompts.js';
-import { cheer, penalize } from '../../core/outcomes.js';
+import { cheer, groupEntries, penalize, sipsLabel } from '../../core/outcomes.js';
 import { AnswerInput } from '../../components/AnswerInput.js';
 import { Button } from '../../components/Button.js';
-import { HostControls } from '../../components/HostControls.js';
+import { Countdown } from '../../components/Countdown.js';
+import { RecapSpotlight } from '../../components/Recap.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerStatus } from '../../components/PlayerStatus.js';
 import { PromptCard } from '../../components/PromptCard.js';
@@ -17,6 +18,10 @@ import { WaitingStatus } from '../../components/WaitingStatus.js';
 
 const DATA = 'santas-roulette';
 const INTERACTIVE = ['buddy', 'give', 'challenge', 'truth', 'rule'];
+// Twists that hurt the person picked, so a shield can bounce them.
+const SHIELDABLE = ['drink', 'clear-rules', 'double', 'buddy', 'truth', 'challenge'];
+const SHIELD_SECONDS = 7;
+const RECAP_DELAY_MS = 2500;
 const JUDGE_OPTIONS = [
   { id: 'pass', avatar: '✅', name: 'Pass' },
   { id: 'fail', avatar: '❌', name: 'Fail' },
@@ -47,6 +52,24 @@ export class SantasRoulette extends Game {
 
   get victim() {
     return this.ctx.player(this.victimId);
+  }
+
+  // One shield per player per night, so it's kept on the room rather than the game.
+  hasShield(id) {
+    return Boolean(id) && !this.ctx.room?.shields?.[id];
+  }
+
+  get shieldOpen() {
+    return Boolean(this.state.shieldUntil) && !this.state.resolved;
+  }
+
+  // Built once per victim, so a bounce redraws them without replaying the flip on every update.
+  memo(key, build) {
+    if (this.memoKey !== key) {
+      this.memoKey = key;
+      this.memoEl = build();
+    }
+    return this.memoEl;
   }
 
   key(name) {
@@ -92,10 +115,26 @@ export class SantasRoulette extends Game {
     return button;
   }
 
-  renderReady() {
+  renderReady(view) {
     return h('div', { class: 'wheel-stage' },
       Wheel({ segments: this.wheelSegments(this.ctx.onlinePlayers.map((player) => player.id)), hub: this.spinHub() }),
-      h('p', { class: 'muted center wheel-stage__result' }, 'Anyone can spin. Everyone gets picked once before anyone gets picked twice.'),
+      h('div', { class: 'stack wheel-stage__result' },
+        h('p', { class: 'muted center' }, 'Anyone can spin. Everyone gets picked once before anyone gets picked twice.'),
+        view.slot(() => this.shieldRoster()),
+      ),
+    );
+  }
+
+  shieldRoster() {
+    const players = this.ctx.onlinePlayers;
+    const ready = players.filter((player) => this.hasShield(player.id));
+    return h('section', { class: 'shield-roster' },
+      h('p', { class: 'shield-roster__title' }, '🛡️ Shields'),
+      h('p', { class: 'muted small' }, 'Everyone gets one per night. If the wheel lands on you, block it and it bounces to someone random.'),
+      h('ul', { class: 'shield-roster__list' }, players.map((player) =>
+        h('li', { class: cx('shield-roster__player', !this.hasShield(player.id) && 'is-used'), title: player.name },
+          player.avatar, h('small', {}, player.name)))),
+      h('p', { class: 'muted small' }, `${ready.length} of ${players.length} still have one`),
     );
   }
 
@@ -106,8 +145,11 @@ export class SantasRoulette extends Game {
     return h('div', { class: 'wheel-stage' },
       Wheel({ segments: this.wheelSegments(wheelIds), resultId: this.victimId, animate }),
       h('div', { class: cx('stack', 'wheel-stage__result', animate && 'after-spin') },
-        this.renderSpotlight(),
-        this.renderTwistCard(animate),
+        view.slot(() => this.memo(`${this.round}:${this.victimId}`, () => [
+          this.renderSpotlight(),
+          this.renderTwistCard(animate && !this.spin.shieldedBy),
+        ])),
+        view.slot(() => this.renderShield()),
         this.renderRuleInput(view),
         view.slot(() => (this.state.resolved ? this.renderResolved() : this.renderAction())),
         view.slot(() => this.state.resolved && this.spinAgainButton()),
@@ -118,8 +160,10 @@ export class SantasRoulette extends Game {
   renderSpotlight() {
     const victim = this.victim;
     const second = this.ctx.player(this.spin.secondId);
-    return h('section', { class: 'spotlight' },
-      h('p', { class: 'spotlight__label' }, 'Santa picked'),
+    const blocker = this.ctx.player(this.spin.shieldedBy);
+    return h('section', { class: cx('spotlight', blocker && 'is-bounced') },
+      blocker && h('p', { class: 'spotlight__shield' }, `🛡️ ${blocker.name} blocked it!`),
+      h('p', { class: 'spotlight__label' }, blocker ? 'It bounced to' : 'Santa picked'),
       h('p', { class: 'spotlight__who' },
         h('span', { class: 'spotlight__avatar' }, victim?.avatar ?? '🎅'),
         h('span', { class: 'spotlight__name' }, victim?.name ?? 'Someone'),
@@ -138,6 +182,32 @@ export class SantasRoulette extends Game {
     );
     const back = h('div', { class: 'twist-card__face twist-card__back', 'aria-hidden': 'true' }, h('span', {}, '🎁'));
     return h('div', { class: cx('twist-card', animate && 'is-flipping') }, h('div', { class: 'twist-card__inner' }, front, back));
+  }
+
+  renderShield() {
+    if (!this.shieldOpen) return null;
+    return h('section', { class: 'shield-offer' },
+      h('p', {}, `🛡️ Will ${this.victim?.name ?? 'Someone'} use their shield?`),
+      Countdown({ endsAt: this.state.shieldUntil, duration: SHIELD_SECONDS }));
+  }
+
+  // The shield button sits in the dock so the victim sees it without scrolling past the wheel.
+  renderDock(view) {
+    if (this.phase !== 'reveal' || !this.ctx.me) return null;
+    return view.slot(() => this.shieldButton());
+  }
+
+  shieldButton() {
+    const { ctx } = this;
+    if (!this.shieldOpen || !ctx.canActFor(this.victimId)) return null;
+    const victimName = this.victim?.name ?? 'Someone';
+    const label = this.victimId === ctx.meId ? '🛡️ Use my shield' : `🛡️ Use ${victimName}'s shield`;
+    const button = h('button', { type: 'button', class: 'shield-button' }, label, h('small', {}, 'Bounce it to someone random. One per night!'));
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      ctx.submitFor(this.victimId, this.key('shield'), true);
+    });
+    return button;
   }
 
   spinAgainButton() {
@@ -159,6 +229,7 @@ export class SantasRoulette extends Game {
 
   renderAction() {
     const { ctx } = this;
+    if (this.shieldOpen) return null;
     const victimName = this.victim?.name ?? 'Someone';
     const canChoose = ctx.canActFor(this.victimId);
     const asVictim = this.victimId === ctx.meId ? '' : ` (for ${victimName})`;
@@ -223,7 +294,6 @@ export class SantasRoulette extends Game {
       }),
     }), judges.filter((player) => player.phoneFree)));
     parts.push(WaitingStatus({ done: Object.keys(votes).length, total: judges.length, verb: 'judged' }));
-    if (ctx.isHost) parts.push(HostControls({ actions: [{ label: 'Decide now', variant: 'secondary', onClick: () => this.finalize() }] }));
     return parts;
   }
 
@@ -245,13 +315,49 @@ export class SantasRoulette extends Game {
     return input;
   }
 
+  hostActions() {
+    const spin = { label: this.phase === 'ready' ? '🎡 Spin the wheel' : '🎡 Spin again', onClick: () => this.ctx.submit(this.key('spin'), true) };
+    if (this.phase === 'ready' || this.state.resolved) return { next: spin };
+    if (this.shieldOpen) return { waiting: '🛡️ Shield or not…' };
+    if (this.twist.kind === 'challenge') return { next: { label: 'Decide the challenge', onClick: () => this.finalize() } };
+    return { waiting: `Waiting for ${this.victim?.name ?? 'them'}…` };
+  }
+
+  lastCall() {
+    if (this.phase !== 'reveal' || this.state.resolved || this.shieldOpen || !INTERACTIVE.includes(this.twist.kind)) return null;
+    return { key: `twist-${this.round}-${this.victimId}`, onExpire: () => this.finalize() };
+  }
+
+  recap() {
+    if (this.phase !== 'reveal' || !this.state.resolved) return null;
+    return {
+      key: `spin-${this.round}`,
+      at: Math.max((this.spin.spunAt ?? 0) + WHEEL_SPIN_MS, this.state.resolvedAt ?? 0) + RECAP_DELAY_MS,
+      build: () => {
+        const paid = groupEntries(this.state.outcome?.entries ?? [])
+          .map((entry) => `${this.ctx.player(entry.playerId)?.name ?? '?'}: ${entry.penalty ? sipsLabel(entry.penalty) : entry.notes.join(', ')}`);
+        return {
+          title: `${this.twist.emoji} ${this.twist.title}`,
+          body: RecapSpotlight({
+            avatar: this.victim?.avatar ?? '🎅',
+            name: this.victim?.name ?? 'Someone',
+            stamp: this.spin.shieldedBy ? '🛡️ BOUNCED' : null,
+            detail: paid.join(' · ') || this.state.newRule || 'Nobody pays this time!',
+          }),
+        };
+      },
+    };
+  }
+
   judges() {
     return this.ctx.onlinePlayers.filter((player) => player.id !== this.victimId);
   }
 
   soundCues(prev, next) {
     // The wheel plays its own ticks and landing chime.
-    return super.soundCues(prev, next).filter((cue) => cue !== 'whoosh');
+    const cues = super.soundCues(prev, next).filter((cue) => cue !== 'whoosh');
+    if (!prev.spin?.shieldedBy && next.spin?.shieldedBy && prev.round === next.round) cues.unshift('shield');
+    return cues;
   }
 
   hostUpdate() {
@@ -262,6 +368,11 @@ export class SantasRoulette extends Game {
       return;
     }
     if (this.phase !== 'reveal' || this.state.resolved) return;
+    if (this.shieldOpen) {
+      if (ctx.inputs(this.key('shield'))[this.victimId]) this.bounce();
+      else if (serverNow() >= this.state.shieldUntil) this.closeShield();
+      return;
+    }
 
     const victimInput = (name) => ctx.inputs(this.key(name))[this.victimId];
     const kind = this.twist.kind;
@@ -329,8 +440,39 @@ export class SantasRoulette extends Game {
         outcome: null,
       };
 
-      if (INTERACTIVE.includes(twist.kind)) return { game };
-      return this.resolvedPayload(game, spin, this.immediateEntries(spin, onlineIds));
+      if (this.canShield(spin)) return { game: { ...game, shieldUntil: spin.spunAt + WHEEL_SPIN_MS + SHIELD_SECONDS * 1000 } };
+      if (INTERACTIVE.includes(twist.kind)) return { game: { ...game, shieldUntil: null } };
+      return this.resolvedPayload({ ...game, shieldUntil: null }, spin, this.immediateEntries(spin, onlineIds));
+    });
+  }
+
+  canShield({ victimId, twist, coin }) {
+    const hurts = SHIELDABLE.includes(twist.kind) || (twist.kind === 'coin' && coin === 'naughty');
+    return hurts && this.hasShield(victimId);
+  }
+
+  // No shield used: the twist plays out as normal.
+  closeShield() {
+    this.transition(() => {
+      const base = { step: this.nextStep(), shieldUntil: null };
+      if (INTERACTIVE.includes(this.twist.kind)) return { game: base };
+      return this.resolvedPayload(base, this.spin, this.immediateEntries(this.spin, this.ctx.onlinePlayers.map((player) => player.id)));
+    });
+  }
+
+  // The shield is spent and the twist lands on someone random instead.
+  bounce() {
+    this.transition(() => {
+      const from = this.victimId;
+      const onlineIds = this.ctx.onlinePlayers.map((player) => player.id);
+      const targets = onlineIds.filter((id) => id !== from && id !== this.spin.secondId);
+      const spin = { ...this.spin, victimId: targets.length ? pick(targets) : null, shieldedBy: from };
+      const base = { step: this.nextStep(), shieldUntil: null, spin };
+      const extra = { [`shields/${from}`]: true };
+      if (!spin.victimId) return { ...this.resolvedPayload(base, spin, []), extra };
+      if (INTERACTIVE.includes(this.twist.kind)) return { game: base, extra };
+      const payload = this.resolvedPayload(base, spin, this.immediateEntries(spin, onlineIds));
+      return { ...payload, extra: { ...payload.extra, ...extra } };
     });
   }
 
@@ -375,7 +517,7 @@ export class SantasRoulette extends Game {
     if (newRuleText) extra[`rules/r${round}`] = { title: `${this.ctx.player(spin.victimId)?.name ?? 'House'}'s rule`, text: newRuleText };
     if (spin.twist.kind === 'clear-rules') extra.rules = null;
 
-    const payload = this.withOutcome({ ...game, resolved: true, newRule }, entries);
+    const payload = this.withOutcome({ ...game, resolved: true, resolvedAt: serverNow(), newRule }, entries);
     return { ...payload, extra };
   }
 
@@ -389,8 +531,10 @@ export class SantasRoulette extends Game {
       let entries = [];
       let ruleText = null;
 
-      if (kind === 'buddy') entries = [victimId, input('choice')].filter(Boolean).map((id) => penalize(id, amount, title));
-      if (kind === 'give' && input('choice')) entries = [penalize(input('choice'), amount, `Gift from ${victimName}`)];
+      const others = ctx.onlinePlayers.map((player) => player.id).filter((id) => id !== victimId);
+      const choice = input('choice') ?? (others.length ? pick(others) : null);
+      if (kind === 'buddy') entries = [victimId, choice].filter(Boolean).map((id) => penalize(id, amount, title));
+      if (kind === 'give' && choice) entries = [penalize(choice, amount, `Gift from ${victimName}`)];
       if (kind === 'truth') {
         entries = input('truth') === 'answered' ? [cheer(victimId, 'Told the truth')] : [penalize(victimId, amount, 'Refused to answer')];
       }

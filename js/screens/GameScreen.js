@@ -7,6 +7,7 @@ import { Button } from '../components/Button.js';
 import { InvitePanel } from '../components/InvitePanel.js';
 import { TopBar } from '../components/TopBar.js';
 import { ReactionBar } from '../components/ReactionBar.js';
+import { HostRemote } from '../components/HostRemote.js';
 
 const TICK_INTERVAL = 1000;
 
@@ -27,19 +28,30 @@ export class GameScreen extends Screen {
     if (!result) return;
 
     if (result === 'rebuild') {
+      const { view, game } = this.stage;
       this.render(
         TopBar({ code: this.ctx.room.code, onPrompts: () => this.app.openPrompts() }),
-        this.stage.view.slot(() => this.renderHeader()),
+        view.slot(() => this.renderHeader()),
+        view.slot(() => game.lastCallTimer()),
         this.stage.renderGame(),
-        ReactionBar({ onReact: (emoji) => this.app.connection.react(emoji) }),
+        h('div', { class: 'dock' },
+          game.renderDock(view),
+          view.slot(() => this.ctx.isHost && this.renderRemote()),
+          ReactionBar({ onReact: (emoji) => this.app.connection.react(emoji) }),
+        ),
       );
       window.scrollTo(0, 0);
     }
-    if (this.ctx.isHost) this.stage.game.hostUpdate();
+    if (this.ctx.isHost) this.stage.game.hostTick();
   }
 
   tick() {
-    if (this.ctx.isHost && this.ctx.game && this.stage.game) this.stage.game.hostUpdate();
+    if (this.ctx.isHost && this.ctx.game && this.stage.game) this.stage.game.hostTick();
+  }
+
+  renderRemote() {
+    const actions = this.stage.game.hostActions() ?? {};
+    return HostRemote({ ...actions, extras: [this.ctx.lastCallSwitch(), ...(actions.extras ?? [])] });
   }
 
   renderHeader() {

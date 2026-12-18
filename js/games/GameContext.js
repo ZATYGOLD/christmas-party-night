@@ -43,6 +43,20 @@ export class GameContext {
     return this.room?.rules ?? {};
   }
 
+  // Last-call time limits are on unless the host turns them off.
+  get lastCallOn() {
+    return this.room?.settings?.lastCall !== false;
+  }
+
+  setLastCall(on) {
+    return this.connection.set('settings/lastCall', on);
+  }
+
+  lastCallSwitch() {
+    const on = this.lastCallOn;
+    return { label: on ? '⏱ 30s' : '⏱ Off', pressed: on, onClick: () => this.setLastCall(!on) };
+  }
+
   get phoneFreePlayers() {
     return this.onlinePlayers.filter((player) => player.phoneFree);
   }

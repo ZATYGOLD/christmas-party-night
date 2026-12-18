@@ -9,7 +9,6 @@ import { countVotes, tallyRows, topVoted } from '../votes.js';
 import { AnswerInput } from '../../components/AnswerInput.js';
 import { Button } from '../../components/Button.js';
 import { Countdown } from '../../components/Countdown.js';
-import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerOrder } from '../../components/PlayerOrder.js';
 import { PlayerStatus } from '../../components/PlayerStatus.js';
@@ -18,10 +17,13 @@ import { SecretCard } from '../../components/SecretCard.js';
 import { TallyList } from '../../components/TallyList.js';
 import { VotePanel, playerOptions } from '../../components/VotePanel.js';
 import { WaitingStatus } from '../../components/WaitingStatus.js';
+import { SusMeter } from '../../components/SusMeter.js';
+import { RecapSpotlight } from '../../components/Recap.js';
 
 const TWO_ELVES_FROM = 8;
 const GUESS_SECONDS = 30;
 const ANSWER_KEY = 'answer';
+const SUS_KEY = 'sus';
 const DUEL_OPTIONS = [
   { id: 'elf', avatar: '🧝', name: 'Elf!' },
   { id: 'clear', avatar: '😇', name: 'Innocent' },
@@ -133,7 +135,9 @@ export class WhosTheElf extends Game {
         status('ready', this.readyIds(), 'Ready'),
       ];
     }
-    if (this.phase === 'clues') return this.renderCluesBoard();
+    if (this.phase === 'clues') {
+      return [this.cluesPrompt(), this.categoryCard(), h('div', { class: 'tv-split' }, PlayerOrder({ players: this.participants }), this.susMeter(view))];
+    }
     if (this.phase === 'vote') {
       return [
         PromptCard({
@@ -142,6 +146,7 @@ export class WhosTheElf extends Game {
           size: 'large',
         }),
         status('vote', this.onlineParticipants(), 'Voted'),
+        this.susMeter(view),
       ];
     }
     return this.render(view);
@@ -157,10 +162,6 @@ export class WhosTheElf extends Game {
     });
   }
 
-  renderCluesBoard() {
-    return [this.cluesPrompt(), this.categoryCard(), PlayerOrder({ players: this.participants })];
-  }
-
   renderRoles(view) {
     const { ctx } = this;
     return [
@@ -171,10 +172,30 @@ export class WhosTheElf extends Game {
         ? h('p', { class: 'muted center' }, 'Waiting for everyone to check their card…')
         : Button({ label: "👍 Got it, I'm ready", onClick: () => ctx.submit('ready', true) }))),
       view.slot(() => WaitingStatus({ done: this.countDone('ready', this.readyIds()), total: this.readyIds().length, verb: 'ready' })),
-      view.slot(() => ctx.isHost && HostControls({
-        actions: [{ label: 'Start clues now', variant: 'secondary', onClick: () => this.goTo('clues') }],
-      })),
     ];
+  }
+
+  // A live, anonymous meter of everyone's secret suspicions. Not used in a 2-player duel.
+  susMeter(view) {
+    if (this.state.duel) return null;
+    const meter = SusMeter({ players: this.participants });
+    view.effect(() => meter.update(countVotes(this.ctx.inputs(SUS_KEY))));
+    return meter.el;
+  }
+
+  susPicker(view) {
+    const { ctx } = this;
+    if (this.state.duel || !this.isParticipant) return null;
+    return h('section', { class: 'card stack' },
+      h('h2', { class: 'card__title' }, '🤔 Who’s sus?'),
+      h('p', { class: 'muted small' }, 'Tap who you suspect while the clues go round. It’s secret and you can change your mind.'),
+      view.slot(() => VotePanel({
+        compact: true,
+        options: playerOptions(this.participants.filter((player) => player.id !== ctx.meId)),
+        selectedId: ctx.myInput(SUS_KEY),
+        onVote: (id) => ctx.submit(SUS_KEY, id),
+      })),
+    );
   }
 
   renderClues(view) {
@@ -182,12 +203,11 @@ export class WhosTheElf extends Game {
     return [
       this.cluesPrompt(),
       PlayerOrder({ players: this.participants }),
+      this.susPicker(view),
+      this.susMeter(view),
       this.categoryCard(),
       this.roleCard(),
       this.phoneFreeCards(),
-      view.slot(() => ctx.isHost && HostControls({
-        actions: [{ label: "Everyone's done → Vote", onClick: () => this.goTo('vote') }],
-      })),
     ];
   }
 
@@ -242,9 +262,6 @@ export class WhosTheElf extends Game {
         : h('p', { class: 'muted center' }, 'Players are voting…'))),
       view.slot(() => this.proxyVotes((player) => playerOptions(this.participants.filter((other) => other.id !== player.id)))),
       view.slot(() => WaitingStatus({ done: this.countDone('vote'), total: this.onlineParticipants().length, verb: 'voted' })),
-      view.slot(() => ctx.isHost && HostControls({
-        actions: [{ label: 'Reveal votes now', variant: 'secondary', onClick: () => this.resolveVote() }],
-      })),
     ];
   }
 
@@ -296,10 +313,47 @@ export class WhosTheElf extends Game {
       PromptCard({ eyebrow: elves.length > 1 ? 'The Elves were' : 'The Elf was', text: elfText }),
       Object.keys(counts).length > 0 && TallyList({ rows: tallyRows(ctx, counts, accused) }),
       view.slot(() => OutcomeList({ outcome: this.state.outcome, ctx })),
-      view.slot(() => ctx.isHost && HostControls({
-        actions: [{ label: '🧝 Play again', onClick: () => this.restart() }],
-      })),
     ];
+  }
+
+  hostActions() {
+    const actions = {
+      roles: { next: { label: 'Start the clues', onClick: () => this.goTo('clues') } },
+      clues: { next: { label: 'Start the vote', onClick: () => this.goTo('vote') } },
+      vote: { next: { label: 'Reveal the votes', onClick: () => this.resolveVote() } },
+      guess: { waiting: '🧝 The Elf is guessing…' },
+      result: { next: { label: '🧝 Play again', onClick: () => this.restart() } },
+    };
+    return actions[this.phase];
+  }
+
+  lastCall() {
+    if (this.phase === 'roles') return { key: 'roles', onExpire: () => this.goTo('clues') };
+    if (this.phase === 'vote') return { key: 'vote', onExpire: () => this.resolveVote() };
+    return null;
+  }
+
+  recap() {
+    if (this.phase !== 'result') return null;
+    const { elves = [], caught = [], word } = this.state;
+    return {
+      key: 'result',
+      build: () => {
+        const found = elves.map((id) => this.ctx.player(id)).filter(Boolean);
+        if (!found.length) {
+          return { title: 'There was no Elf!', body: RecapSpotlight({ avatar: '😇', name: 'Nobody', stamp: 'NO ELF', detail: `The word was ${word}` }) };
+        }
+        return {
+          title: found.length > 1 ? 'The Elves were…' : 'The Elf was…',
+          body: h('div', { class: 'recap-row' }, found.map((player) => RecapSpotlight({
+            avatar: player.avatar,
+            name: player.name,
+            stamp: caught.includes(player.id) ? 'CAUGHT' : 'ESCAPED',
+            detail: found.length === 1 ? `The word was ${word}` : null,
+          }))),
+        };
+      },
+    };
   }
 
   onlineParticipants() {

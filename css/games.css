@@ -208,15 +208,6 @@
 }
 
 /* Host controls */
-.host-controls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px dashed rgba(242, 193, 78, 0.5);
-  border-radius: var(--radius);
-}
-
 /* Answer input */
 .answer-input {
   display: flex;
@@ -1760,9 +1751,6 @@
 /* Boost and snowball buttons */
 .power-buttons {
   --lane: var(--red);
-  position: sticky;
-  bottom: calc(var(--space-3) + var(--reaction-bar-height) + var(--space-2) + env(safe-area-inset-bottom));
-  z-index: 14;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
@@ -1885,14 +1873,9 @@
 
 /* Live reactions */
 .reaction-bar {
-  min-height: var(--reaction-bar-height);
-  position: sticky;
-  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
-  z-index: 15;
   display: flex;
   justify-content: space-between;
   gap: var(--space-1);
-  margin-top: auto;
   padding: var(--space-2);
   background: rgba(14, 42, 36, 0.92);
   border: 1px solid var(--line);
@@ -2037,4 +2020,457 @@ html.is-tv .reaction-float__who {
 .move-key__intro {
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+/* Everything pinned to the bottom of a phone during a game */
+.dock {
+  position: sticky;
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.dock > .slot:empty {
+  display: none;
+}
+
+/* The host's remote */
+.host-remote {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: rgba(14, 42, 36, 0.95);
+  border: 2px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+}
+
+.host-remote__extra {
+  flex: 0 0 auto;
+  padding: 0 var(--space-3);
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.host-remote__extra.is-on {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.host-remote__next {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 54px;
+  padding: var(--space-1) var(--space-4);
+  background: var(--red);
+  color: var(--cream);
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 0 var(--red-deep);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+}
+
+.host-remote__next::after {
+  content: '▶';
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  font-size: 1.1rem;
+  transform: translateY(-50%);
+}
+
+.host-remote__next:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--red-deep);
+  transform: translateY(3px);
+}
+
+.host-remote__next.is-waiting {
+  background: var(--pine-light);
+  color: var(--muted);
+  box-shadow: none;
+  cursor: default;
+}
+
+.host-remote__next.is-waiting::after {
+  content: '';
+}
+
+.host-remote__hint {
+  font-size: 0.7rem;
+  font-weight: 800;
+  opacity: 0.8;
+}
+
+.host-remote__label {
+  padding-right: var(--space-5);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* Last call */
+.last-call {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in srgb, var(--gold) 14%, var(--pine));
+  border: 1px solid rgba(242, 193, 78, 0.5);
+  border-radius: var(--radius);
+}
+
+.last-call__label {
+  color: var(--gold);
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Survey Says buzz-in */
+.buzz-light {
+  min-height: 4.5rem;
+  color: var(--cream);
+  font-size: 3.6rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 3px 3px 0 var(--red);
+}
+
+.buzz-light.is-open {
+  color: var(--gold);
+  animation: buzz-open 0.6s ease-out;
+}
+
+@keyframes buzz-open {
+  from { transform: scale(1.6); }
+}
+
+.buzzer {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: min(68vw, 240px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  background: radial-gradient(circle at 35% 30%, #FF6B6B, var(--red) 45%, var(--red-deep));
+  color: #fff;
+  border: 8px solid var(--cream);
+  border-radius: 50%;
+  box-shadow: 0 10px 0 #5E0B17, 0 0 0 6px rgba(215, 38, 61, 0.35);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.buzzer__cap {
+  font-size: 3rem;
+}
+
+.buzzer__label {
+  font-size: 1.8rem;
+  font-weight: 800;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.buzzer:disabled {
+  filter: grayscale(0.7) brightness(0.7);
+  cursor: default;
+}
+
+.buzzer.is-pressed {
+  box-shadow: 0 2px 0 #5E0B17;
+  transform: translateY(8px);
+}
+
+.buzzer--small {
+  width: auto;
+  aspect-ratio: auto;
+  padding: var(--space-2) var(--space-4);
+  border-width: 3px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 4px 0 #5E0B17;
+  font-weight: 800;
+}
+
+.buzz-banner {
+  padding: var(--space-2) var(--space-4);
+  background: var(--gold);
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  text-align: center;
+  animation: card-in 400ms ease;
+}
+
+/* Who's the Elf? sus meter */
+.sus-meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--pine);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.sus-meter__title {
+  font-size: 1.1rem;
+}
+
+.sus-meter__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sus-meter__row {
+  display: grid;
+  grid-template-columns: minmax(6rem, 8rem) 1fr 2rem;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 700;
+}
+
+.sus-meter__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sus-meter__bar {
+  height: 14px;
+  overflow: hidden;
+  background: rgba(255, 246, 229, 0.12);
+  border-radius: var(--radius-pill);
+}
+
+.sus-meter__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--aqua), var(--gold), var(--red));
+  background-size: 300% 100%;
+  border-radius: inherit;
+  transition: width 700ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.sus-meter__level {
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+.sus-meter__row.is-alarm .sus-meter__level {
+  animation: alarm 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes alarm {
+  to { transform: scale(1.3) rotate(-10deg); }
+}
+
+.sus-meter__total {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* Santa's Roulette shields */
+.shield-roster {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--pine);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.shield-roster__title {
+  font-weight: 800;
+}
+
+.shield-roster__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shield-roster__player {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1.5rem;
+}
+
+.shield-roster__player small {
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.shield-roster__player.is-used {
+  opacity: 0.35;
+}
+
+.shield-roster__player:not(.is-used)::before {
+  content: '🛡️';
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  font-size: 0.85rem;
+}
+
+.shield-offer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: color-mix(in srgb, #3E7CB1 30%, var(--pine));
+  border: 2px solid #8FC3EC;
+  border-radius: var(--radius);
+  font-weight: 800;
+  text-align: center;
+}
+
+.shield-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-3);
+  background: linear-gradient(180deg, #5B9BD5, #2E6299);
+  color: #fff;
+  border: 3px solid #CFE6FA;
+  border-radius: var(--radius);
+  box-shadow: 0 5px 0 #1B3F66;
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 800;
+  cursor: pointer;
+  animation: power-ready 1.2s ease-in-out infinite;
+}
+
+.shield-button small {
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.spotlight__shield {
+  justify-self: center;
+  padding: 2px var(--space-3);
+  background: #3E7CB1;
+  color: #fff;
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  animation: shield-hit 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.spotlight.is-bounced .spotlight__who {
+  animation: bounce-in 0.8s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes shield-hit {
+  from { transform: scale(2.4) rotate(-20deg); opacity: 0; }
+}
+
+@keyframes bounce-in {
+  from { transform: translateX(120%) rotate(25deg); opacity: 0; }
+}
+
+/* Draw, Act or Do steals */
+.steal-banner {
+  padding: var(--space-3) var(--space-4);
+  background: repeating-linear-gradient(-45deg, var(--gold) 0 18px, #FFD86B 18px 36px);
+  color: var(--ink);
+  border-radius: var(--radius);
+  font-weight: 700;
+  text-align: center;
+  animation: steal-shake 0.5s ease-in-out 2;
+}
+
+.steal-banner__title {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+@keyframes steal-shake {
+  25% { transform: rotate(-2deg) scale(1.03); }
+  75% { transform: rotate(2deg) scale(1.03); }
+}
+
+/* Race replay in the TV recap */
+.race-replay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.race-replay__lane {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 800;
+}
+
+.race-replay__track {
+  position: relative;
+  height: 3.6rem;
+  margin-right: 3rem;
+  background: linear-gradient(90deg, #fff, #E2F0F8);
+  border-right: 8px solid var(--ink);
+  border-radius: var(--radius-sm);
+}
+
+.race-replay__deer {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  background: var(--lane);
+  border-radius: 50%;
+  font-size: 2rem;
+  transform: translate(-50%, -50%) scaleX(-1);
+}
+
+.last-call .countdown__value {
+  font-size: 1.05rem;
+}
+
+.last-call .countdown__bar {
+  height: 8px;
+}
+
+.buzz-intro {
+  font-weight: 800;
+  text-align: center;
 }

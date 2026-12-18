@@ -2,16 +2,21 @@ import { Game } from '../Game.js';
 import { h, cx } from '../../core/dom.js';
 import { loadData } from '../../core/data.js';
 import { sample, shuffle } from '../../core/random.js';
+import { deadline, serverNow } from '../../core/clock.js';
+import { sound } from '../../core/sound.js';
 import { cheer, penalize } from '../../core/outcomes.js';
 import { isMatch } from '../../core/text.js';
 import { AnswerInput } from '../../components/AnswerInput.js';
-import { HostControls } from '../../components/HostControls.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PromptCard } from '../../components/PromptCard.js';
+import { showToast } from '../../components/Toast.js';
 
 const BOARDS = 4;
 const MAX_STRIKES = 3;
 const FEED_LENGTH = 6;
+const BUZZ_DELAY_SECONDS = 3;
+const BUZZ_GRACE_MS = 400;
+const FRAME_MS = 100;
 const TEAMS = {
   a: { name: 'Team Rudolph', emoji: '🔴' },
   b: { name: 'Team Frosty', emoji: '⚪' },
@@ -37,9 +42,11 @@ export class SurveySays extends Game {
 
   static boardState(round) {
     return {
-      phase: 'board',
+      phase: 'buzz',
       round,
-      control: round % 2 === 0 ? 'a' : 'b',
+      buzzOpensAt: deadline(BUZZ_DELAY_SECONDS),
+      buzz: null,
+      control: null,
       revealed: null,
       strikes: 0,
       handled: null,
@@ -56,13 +63,21 @@ export class SurveySays extends Game {
     return `guess-${this.round}`;
   }
 
+  get buzzKey() {
+    return `buzz-${this.round}`;
+  }
+
+  teamOf(playerId) {
+    const { teams } = this.state;
+    return Object.keys(teams).find((team) => teams[team].includes(playerId)) ?? null;
+  }
+
   get guessingTeam() {
     return this.phase === 'steal' ? otherTeam(this.state.control) : this.state.control;
   }
 
   get myTeam() {
-    const { teams } = this.state;
-    return Object.keys(teams).find((team) => teams[team].includes(this.ctx.meId)) ?? null;
+    return this.teamOf(this.ctx.meId);
   }
 
   isRevealed(index) {
@@ -70,12 +85,79 @@ export class SurveySays extends Game {
   }
 
   render(view) {
+    const question = PromptCard({ eyebrow: `Board ${this.round + 1} of ${this.state.boards.length}`, text: this.board.question });
+    const teams = view.slot(() => this.renderTeams());
+    const board = view.slot(() => this.renderBoard());
+    if (this.phase === 'buzz') return [question, this.renderBuzz(view), teams, board];
+    return [question, this.buzzBanner(), teams, board, this.phase === 'result' ? this.renderResult(view) : this.renderPlay(view)];
+  }
+
+  // Ticks every frame until the buzzers open, then sets whether a buzzer can be pressed.
+  onFrame(el, run) {
+    let wasConnected = false;
+    const timer = setInterval(() => {
+      if (el.isConnected) wasConnected = true;
+      else if (wasConnected) return clearInterval(timer);
+      run();
+    }, FRAME_MS);
+    run();
+  }
+
+  buzzLight() {
+    const el = h('div', { class: 'buzz-light' });
+    let shown = null;
+    this.onFrame(el, () => {
+      const left = Math.ceil((this.state.buzzOpensAt - serverNow()) / 1000);
+      const text = this.state.buzz ? '' : left > 0 ? String(left) : 'BUZZ!';
+      if (text === shown) return;
+      shown = text;
+      el.textContent = text;
+      el.className = cx('buzz-light', left <= 0 && 'is-open');
+      if (text && left > 0) sound.play('beep');
+      if (text === 'BUZZ!') sound.play('go');
+    });
+    return el;
+  }
+
+  renderBuzz(view) {
+    const { ctx } = this;
+    const buzzer = h('button', { type: 'button', class: 'buzzer' }, h('span', { class: 'buzzer__cap' }, '🔔'), h('span', { class: 'buzzer__label' }, 'BUZZ!'));
+    const press = (playerId) => {
+      if (serverNow() < this.state.buzzOpensAt) return showToast('Not yet! Wait for BUZZ!');
+      ctx.submitFor(playerId, this.buzzKey, { at: serverNow() });
+      sound.play('buzzer');
+    };
+    buzzer.addEventListener('pointerdown', () => press(ctx.meId));
+    const waiting = h('p', { class: 'muted center' }, 'You’re not on a team yet. Watch the buzz!');
+    const canBuzz = () => Boolean(this.myTeam) && !ctx.myInput(this.buzzKey) && serverNow() >= this.state.buzzOpensAt;
+    this.onFrame(buzzer, () => {
+      buzzer.disabled = !canBuzz();
+      buzzer.classList.toggle('is-pressed', Boolean(ctx.myInput(this.buzzKey)));
+    });
+    view.effect(() => {
+      buzzer.hidden = !this.myTeam;
+      waiting.hidden = Boolean(this.myTeam) || !ctx.me;
+    });
+
     return [
-      PromptCard({ eyebrow: `Board ${this.round + 1} of ${this.state.boards.length}`, text: this.board.question }),
-      view.slot(() => this.renderTeams()),
-      view.slot(() => this.renderBoard()),
-      this.phase === 'result' ? this.renderResult(view) : this.renderPlay(view),
+      h('p', { class: 'buzz-intro' }, '🔔 Face-off! Fastest team to buzz wins control of the board.'),
+      this.buzzLight(),
+      buzzer,
+      waiting,
+      view.slot(() => this.proxyPanel((player) => ({
+        status: TEAMS[this.teamOf(player.id)]?.name,
+        control: h('button', { type: 'button', class: 'buzzer buzzer--small', onclick: () => press(player.id) }, '🔔 Buzz'),
+      }), this.ctx.phoneFreePlayers.filter((player) => this.teamOf(player.id)), 'Tap when they slap the table!')),
     ];
+  }
+
+  buzzBanner() {
+    const { buzz } = this.state;
+    if (!buzz) return null;
+    const player = this.ctx.player(buzz.playerId);
+    const speed = `${(buzz.reaction / 1000).toFixed(2)}s`;
+    const margin = buzz.margin != null ? ` · ${(buzz.margin / 1000).toFixed(2)}s ahead of ${TEAMS[otherTeam(buzz.team)].name}` : '';
+    return h('p', { class: 'buzz-banner' }, `🔔 ${player?.avatar ?? ''} ${player?.name ?? 'Someone'} buzzed first for ${TEAMS[buzz.team].name}: ${speed}${margin}`);
   }
 
   renderTeams() {
@@ -165,12 +247,41 @@ export class SurveySays extends Game {
     return [
       PromptCard({ eyebrow: 'Board won by', text: teamLabel(this.state.winner), size: 'large' }),
       view.slot(() => OutcomeList({ outcome: this.state.outcome, ctx })),
-      view.slot(() => ctx.isHost && HostControls({
-        actions: isLast
-          ? [{ label: '📋 Play again', onClick: () => this.restart() }]
-          : [{ label: 'Next board →', onClick: () => this.nextBoard() }],
-      })),
     ];
+  }
+
+  hostActions() {
+    if (this.phase === 'buzz') return { waiting: '🔔 Waiting for a buzz…' };
+    if (this.phase !== 'result') return { waiting: `${TEAMS[this.guessingTeam].name} is guessing…` };
+    const isLast = this.round >= this.state.boards.length - 1;
+    return isLast
+      ? { next: { label: '📋 Play again', onClick: () => this.restart() } }
+      : { next: { label: 'Next board', onClick: () => this.nextBoard() } };
+  }
+
+  lastCall() {
+    if (this.phase === 'buzz') return { key: this.buzzKey, label: 'Buzzers close', onExpire: () => this.awardControl(null) };
+    if (this.phase === 'result') return null;
+    const turn = Object.keys(this.state.handled ?? {}).length;
+    return {
+      key: `${this.phase}-${this.round}-${this.state.strikes ?? 0}-${turn}`,
+      label: `${TEAMS[this.guessingTeam].name}, answer in`,
+      onExpire: () => this.timeOut(),
+    };
+  }
+
+  recap() {
+    if (this.phase !== 'result') return null;
+    return {
+      key: `board-${this.round}`,
+      build: () => ({
+        title: `🏆 ${teamLabel(this.state.winner)} wins the board`,
+        body: h('ol', { class: 'recap-board' }, this.board.answers.map((answer, index) =>
+          h('li', { class: cx('recap-board__answer', !this.isRevealed(index) && 'is-missed'), style: `--delay: ${index * 220}ms` },
+            h('span', {}, answer.text),
+            h('span', {}, answer.points)))),
+      }),
+    };
   }
 
   phoneFreeMember(team) {
@@ -197,16 +308,54 @@ export class SurveySays extends Game {
     const added = Object.entries(next.handled ?? {}).filter(([id]) => !before[id]).map(([, result]) => result);
     if (added.includes('correct')) cues.unshift('ding');
     if (added.some((result) => result === 'strike' || result === 'wrong')) cues.unshift('buzz');
+    if ((next.strikes ?? 0) > (prev.strikes ?? 0) && !cues.includes('buzz')) cues.unshift('buzz');
+    if (prev.phase === 'buzz' && next.phase === 'board') cues.push(next.buzz ? 'ding' : 'whoosh');
     if (prev.phase !== 'steal' && next.phase === 'steal') cues.push('whoosh');
     return cues;
   }
 
   hostUpdate() {
     if (this.assignLateJoiners()) return;
+    if (this.phase === 'buzz') return this.checkBuzzes();
     if (this.phase === 'result') return;
     const handled = this.state.handled ?? {};
     const pending = this.ctx.inputList(this.guessKey).find((guess) => !handled[guess.id]);
     if (pending) this.processGuess(pending);
+  }
+
+  // Waits a moment after the first buzz so a near-tie is decided by the buzz times, not network luck.
+  checkBuzzes() {
+    const buzzes = Object.entries(this.ctx.inputs(this.buzzKey))
+      .filter(([playerId, buzz]) => this.teamOf(playerId) && buzz.at >= this.state.buzzOpensAt)
+      .sort((a, b) => a[1].at - b[1].at);
+    if (!buzzes.length || serverNow() < buzzes[0][1].at + BUZZ_GRACE_MS) return;
+    this.awardControl(buzzes);
+  }
+
+  awardControl(buzzes) {
+    this.transition(() => {
+      if (!buzzes?.length) return { game: { phase: 'board', control: this.round % 2 === 0 ? 'a' : 'b', buzz: null } };
+      const [playerId, { at }] = buzzes[0];
+      const team = this.teamOf(playerId);
+      const rival = buzzes.find(([id]) => this.teamOf(id) !== team);
+      return {
+        game: {
+          phase: 'board',
+          control: team,
+          buzz: { playerId, team, reaction: at - this.state.buzzOpensAt, margin: rival ? rival[1].at - at : null },
+        },
+      };
+    });
+  }
+
+  // Out of time counts as a miss.
+  timeOut() {
+    this.transition(() => {
+      const base = { step: this.nextStep() };
+      if (this.phase === 'steal') return this.finishBoard(base, this.state.control, true);
+      const strikes = (this.state.strikes ?? 0) + 1;
+      return { game: strikes >= MAX_STRIKES ? { ...base, strikes, phase: 'steal' } : { ...base, strikes } };
+    });
   }
 
   processGuess(guess) {

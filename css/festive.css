@@ -141,7 +141,11 @@ html.is-tv .garland__bulb {
   .race__runner.is-hit .race__deer,
   .race__item.is-popping,
   .race__scene.is-final .race__line--finish,
-  .power-button {
+  .power-button,
+  .shield-button,
+  .steal-banner,
+  .sus-meter__row.is-alarm .sus-meter__level,
+  .arrival__avatar {
     animation: none;
   }
 

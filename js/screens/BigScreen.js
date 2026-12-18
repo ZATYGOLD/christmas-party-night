@@ -13,6 +13,9 @@ import { QrCode } from '../components/QrCode.js';
 import { SoundSwitch } from '../components/SoundSwitch.js';
 import { sound } from '../core/sound.js';
 import { showNewReactions } from '../core/reactions.js';
+import { serverNow } from '../core/clock.js';
+import { showRecap } from '../components/Recap.js';
+import { announceArrival } from '../components/ArrivalBanner.js';
 
 export class BigScreen extends Screen {
   static layout = 'wide';
@@ -28,6 +31,9 @@ export class BigScreen extends Screen {
     sound.enableByDefault();
     this.soundToggle = SoundSwitch();
     this.knownPlayers = null;
+    this.recapsSeen = null;
+    this.recapTimer = null;
+    this.onCleanup(() => clearTimeout(this.recapTimer));
     document.documentElement.classList.add('is-tv');
     this.onCleanup(() => document.documentElement.classList.remove('is-tv'));
   }
@@ -41,15 +47,32 @@ export class BigScreen extends Screen {
       ));
     }
 
+    this.announceNewPlayers(room);
     if (room.game) {
       showNewReactions(room, (id) => this.ctx.player(id));
-      if (this.stage.sync() === 'rebuild') this.render(this.renderGame(room));
+      const result = this.stage.sync();
+      if (result === 'rebuild') this.render(this.renderGame(room));
+      if (result) this.queueRecap();
       return;
     }
 
     this.stage.reset();
-    this.announceNewPlayers(room);
+    this.recapsSeen = null;
     this.render(this.renderLobby(room));
+  }
+
+  // Plays each round's replay once. A TV that opens mid-result doesn't replay what it missed.
+  queueRecap() {
+    const recap = this.stage.game.recap();
+    const key = recap && `${this.ctx.game.startedAt}:${recap.key}`;
+    if (!this.recapsSeen) {
+      this.recapsSeen = new Set(key ? [key] : []);
+      return;
+    }
+    if (!key || this.recapsSeen.has(key)) return;
+    this.recapsSeen.add(key);
+    clearTimeout(this.recapTimer);
+    this.recapTimer = setTimeout(() => showRecap(recap.build()), Math.max(0, (recap.at ?? 0) - serverNow()));
   }
 
   renderGame(room) {
@@ -60,6 +83,7 @@ export class BigScreen extends Screen {
           h('h1', { class: 'tv__title' }, entry.emoji, ' ', entry.title),
           h('span', { class: `badge badge--${entry.mode}` }, MODES[entry.mode]),
         ),
+        view.slot(() => this.stage.game.lastCallTimer()),
         this.stage.renderGame(),
       ),
       h('aside', { class: 'tv__sidebar' },
@@ -80,9 +104,9 @@ export class BigScreen extends Screen {
   }
 
   announceNewPlayers(room) {
-    const ids = listPlayers(room).map((player) => player.id);
-    if (this.knownPlayers && ids.some((id) => !this.knownPlayers.includes(id))) sound.play('pop');
-    this.knownPlayers = ids;
+    const players = listPlayers(room);
+    if (this.knownPlayers) players.filter((player) => !this.knownPlayers.has(player.id)).forEach(announceArrival);
+    this.knownPlayers = new Set(players.map((player) => player.id));
   }
 
   renderLobby(room) {

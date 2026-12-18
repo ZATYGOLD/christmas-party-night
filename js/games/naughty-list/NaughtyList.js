@@ -7,10 +7,10 @@ import { countVotes, tallyRows, topVoted } from '../votes.js';
 import { PromptCard } from '../../components/PromptCard.js';
 import { VotePanel, playerOptions } from '../../components/VotePanel.js';
 import { WaitingStatus } from '../../components/WaitingStatus.js';
-import { HostControls } from '../../components/HostControls.js';
 import { TallyList } from '../../components/TallyList.js';
 import { OutcomeList } from '../../components/OutcomeList.js';
 import { PlayerStatus } from '../../components/PlayerStatus.js';
+import { RecapBars } from '../../components/Recap.js';
 
 const ROUNDS = 8;
 const MAX_ROUNDS = 15;
@@ -82,9 +82,6 @@ export class NaughtyList extends Game {
           onVote: (id) => ctx.submitFor(player.id, this.voteKey, id),
         }),
       }))),
-      view.slot(() => ctx.isHost && HostControls({
-        actions: [{ label: 'Reveal votes now', variant: 'secondary', onClick: () => this.reveal() }],
-      })),
     ];
   }
 
@@ -96,12 +93,29 @@ export class NaughtyList extends Game {
         ? TallyList({ rows: tallyRows(ctx, this.state.counts ?? {}, this.state.winners) })
         : PromptCard({ text: 'Nobody voted!' })),
       view.slot(() => OutcomeList({ outcome: this.state.outcome, ctx })),
-      view.slot(() => ctx.isHost && HostControls({
-        actions: this.isLastRound
-          ? [{ label: '🎁 Play again', onClick: () => this.restart() }]
-          : [{ label: 'Next prompt →', onClick: () => this.next() }],
-      })),
     ];
+  }
+
+  hostActions() {
+    if (this.phase === 'vote') return { next: { label: 'Reveal the votes', onClick: () => this.reveal() } };
+    return this.isLastRound
+      ? { next: { label: '🎁 Play again', onClick: () => this.restart() } }
+      : { next: { label: 'Next prompt', onClick: () => this.next() } };
+  }
+
+  lastCall() {
+    return this.phase === 'vote' ? { key: this.voteKey, onExpire: () => this.reveal() } : null;
+  }
+
+  recap() {
+    if (this.phase !== 'reveal' || !this.state.winners?.length) return null;
+    return {
+      key: `reveal-${this.round}`,
+      build: () => ({
+        title: `Most likely to ${this.prompt.text}`,
+        body: RecapBars({ rows: tallyRows(this.ctx, this.state.counts ?? {}, this.state.winners) }),
+      }),
+    };
   }
 
   soundCues(prev, next) {

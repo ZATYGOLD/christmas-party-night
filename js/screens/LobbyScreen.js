@@ -59,6 +59,7 @@ export class LobbyScreen extends Screen {
         isHost && AddPlayerForm({ onAdd: (player) => this.addPhoneFreePlayer(player) }),
       ),
       this.renderDrinkingNote(),
+      isHost && view.slot(() => this.renderLastCall()),
       this.renderGames(isHost),
       this.renderFooter(isHost),
     ];
@@ -109,6 +110,16 @@ export class LobbyScreen extends Screen {
       h('span', { class: 'house-rule__emoji' }, '🍺'),
       h('span', { class: 'muted small' }, DRINKING_NOTE),
     );
+  }
+
+  renderLastCall() {
+    const { ctx } = this.app;
+    const on = ctx.lastCallOn;
+    return h('label', { class: 'setting' },
+      h('span', { class: 'setting__text' },
+        h('strong', {}, '⏱ Last call'),
+        h('span', { class: 'muted small' }, 'A 30-second limit on votes and answers, so nobody stalls the game.')),
+      h('input', { type: 'checkbox', class: 'setting__switch', checked: on, onchange: (event) => ctx.setLastCall(event.target.checked) }));
   }
 
   renderGames(isHost) {

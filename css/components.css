@@ -378,6 +378,11 @@
   color: #FF9AA6;
 }
 
+.badge--versus {
+  background: rgba(176, 140, 255, 0.22);
+  color: #D3C2FF;
+}
+
 .badge--team {
   background: rgba(46, 196, 182, 0.2);
   color: #7BE3D9;

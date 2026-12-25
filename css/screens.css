@@ -817,3 +817,42 @@ html.is-tv {
   align-items: start;
   gap: var(--space-5);
 }
+
+.tv .star-pad {
+  min-height: 52vh;
+}
+
+.tv .star-pad__icon {
+  font-size: 16rem;
+}
+
+.tv .star-pad__label,
+.tv .star-pad.is-star .star-pad__label {
+  font-size: 3rem;
+}
+
+.tv .star-tally {
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+
+.tv .star-tally__name {
+  font-size: 1.4rem;
+}
+
+.tv .star-tally__stars {
+  font-size: 1.4rem;
+}
+
+.tv .tap-times__row,
+.tv .standings__row {
+  padding: var(--space-3) var(--space-4);
+  font-size: 1.6rem;
+}
+
+.tv .star-result__title {
+  font-size: 2.6rem;
+}
+
+.tv .star-result__time {
+  font-size: 2rem;
+}

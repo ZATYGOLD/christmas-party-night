@@ -156,6 +156,9 @@ const SOUNDS = {
     tone({ freq: 147, duration: 0.55, type: 'sawtooth', volume: 0.2 });
   },
   whoosh: () => noise({ duration: 0.45, volume: 0.25, from: 400, to: 4000 }),
+  twinkle: () => {
+    [NOTES.E6, NOTES.G6, NOTES.C6 * 2, NOTES.G6 * 2].forEach((freq, i) => bell(freq, i * 0.05, 0.22));
+  },
   buzzer: () => {
     tone({ freq: 880, duration: 0.28, type: 'square', volume: 0.16 });
     tone({ freq: 1320, duration: 0.28, type: 'square', volume: 0.1 });
